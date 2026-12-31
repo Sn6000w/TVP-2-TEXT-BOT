@@ -1,0 +1,118 @@
+name: Security Audit, Build EXE & Auto-Release (EXE + Full ZIP)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  security-and-release:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository for leaked secrets / API keys
+        shell: pwsh
+        run: |
+          $skip = @('build-windows.yml', 'github_publish.ps1', 'Opublikuj_Na_GitHub.bat', 'Wydaj_Nowa_Wersje_GitHub.bat')
+          $hits = Get-ChildItem -Recurse -File | Where-Object {
+            $_.FullName -notmatch '\\(\.git|node_modules|dist)\\' -and ($skip -notcontains $_.Name)
+          } | Select-String -Pattern '(AIza[0-9A-Za-z_\-]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[0-9A-Za-z]{30,})' -ErrorAction SilentlyContinue
+          if ($hits) {
+            Write-Error "SECURITY FAILURE: Potential secret/API key detected!"
+            $hits | ForEach-Object { Write-Host "$($_.Path):$($_.LineNumber)" }
+            exit 1
+          }
+          Write-Host "Secret scan PASSED (0 leaked keys)."
+
+      - name: Read app version from package.json
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=v$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $v | Tag: v$v"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --include=dev --no-fund
+
+      - name: Dependency security audit (informational)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Build Windows portable EXE
+        run: npx electron-builder --win portable --x64 --config.win.signAndEditExecutable=false --config.forceCodeSigning=false
+
+      - name: Verify EXE output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist\SylwesterTickerHunterPRO.exe")) {
+            Write-Error "EXE build failed - dist\SylwesterTickerHunterPRO.exe not found!"
+            exit 1
+          }
+          $sz = [Math]::Round((Get-Item "dist\SylwesterTickerHunterPRO.exe").Length / 1MB, 1)
+          Write-Host "Built SylwesterTickerHunterPRO.exe ($sz MB)"
+
+      - name: Package FULL Release ZIP (every project file incl. README, .bat, .ps1, workflows)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $rootFolder = "SylwesterTickerHunterPRO_v$v"
+          $staging = "dist\zip_staging\$rootFolder"
+          New-Item -ItemType Directory -Path "$staging\app" -Force | Out-Null
+          New-Item -ItemType Directory -Path "$staging\.github\workflows" -Force | Out-Null
+
+          Copy-Item "app\index.html" "$staging\app\index.html" -Force
+          if (Test-Path ".github\workflows\build-windows.yml") { Copy-Item ".github\workflows\build-windows.yml" "$staging\.github\workflows\build-windows.yml" -Force }
+          if (Test-Path ".github\dependabot.yml") { Copy-Item ".github\dependabot.yml" "$staging\.github\dependabot.yml" -Force }
+
+          foreach ($f in @(
+            "main.js","preload.js","package.json","server.ps1","updater.ps1","github_publish.ps1",
+            "README.md","SECURITY.md","LICENSE",".gitignore",
+            "INSTRUKCJA.txt","szablon_pozdrowien.txt",
+            "Zbuduj_EXE.bat","Uruchom_Teraz_Bez_Budowania.bat",
+            "Aktualizuj_Teraz.bat","Opublikuj_Na_GitHub.bat","Wydaj_Nowa_Wersje_GitHub.bat"
+          )) {
+            if (Test-Path $f) { Copy-Item $f "$staging\$f" -Force }
+          }
+
+          $zipOut = "dist\SylwesterTickerHunterPRO-v$v.zip"
+          Compress-Archive -Path "dist\zip_staging\$rootFolder" -DestinationPath $zipOut -Force
+          Write-Host "Packaged FULL ZIP: $zipOut"
+
+      - name: Upload EXE and Full ZIP artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SylwesterTickerHunterPRO-v${{ steps.ver.outputs.version }}
+          path: |
+            dist/SylwesterTickerHunterPRO.exe
+            dist/SylwesterTickerHunterPRO-v${{ steps.ver.outputs.version }}.zip
+
+      - name: Publish GitHub Release automatically (EXE + Full ZIP)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Sylwester Ticker Hunter PRO ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist/SylwesterTickerHunterPRO.exe
+            dist/SylwesterTickerHunterPRO-v${{ steps.ver.outputs.version }}.zip

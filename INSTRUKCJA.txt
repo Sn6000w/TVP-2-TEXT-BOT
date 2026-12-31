@@ -1,0 +1,19 @@
+TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v7.2.1)
+Repozytorium GitHub: https://github.com/Sn6000w/TVP-2-TEXT-BOT
+===================================================================
+
+CO JEST JUZ GOTOWE OD REKI (ZERO RECZNEJ KONFIGURACJI):
+1. Repozytorium "Sn6000w/TVP-2-TEXT-BOT" jest juz wpisane w package.json, main.js,
+   server.ps1, updater.ps1, github_publish.ps1 oraz w aplikacji (app/index.html)!
+2. NAPRAWIONY `Opublikuj_Na_GitHub.bat`:
+   - Nacisnij ENTER (adres https://github.com/Sn6000w/TVP-2-TEXT-BOT.git jest juz domyslny!).
+   - Gdy GitHub zglosi, ze repozytorium ma stare pliki (fetch first),
+     skrypt sam zapyta [T/n] -> nacisnij ENTER, a wypchnie czysta wersje v7.2.1!
+   - Za ~2-3 minuty w zakladce Releases (https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases)
+     pojawia sie automatycznie: SylwesterTickerHunterPRO.exe + SylwesterTickerHunterPRO-v7.2.1.zip!
+3. NAPRAWIONY `Aktualizuj_Teraz.bat` (czysty skrypt `updater.ps1` bez bledow cmd.exe):
+   - Aktualizuje KAZDY plik projektu z Pobrane\TVP 2 Update LUB z GitHub Releases
+     i automatycznie kasuje stare .zip!
+4. KOLEJNE AKTUALIZACJE NA GITHUB:
+   - Kliknij `Wydaj_Nowa_Wersje_GitHub.bat`, wpisz nowy numer (np. 7.2.1),
+     a GitHub sam opublikuje nowe .EXE i .ZIP w Releases!
