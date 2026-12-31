@@ -35,7 +35,7 @@ jobs:
       - name: Read version from package.json
         id: ver
         run: |
-          VER=$(node -p "require('./package.json').version")
+          VER=$(jq -r .version package.json)
           TAG="v${VER}"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"

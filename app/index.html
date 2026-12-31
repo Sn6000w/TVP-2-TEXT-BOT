@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!--STH_CSRF_META-->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self';" />
-  <title>Sylwester Ticker Hunter PRO v1.0.5 – TVP2 Górny Pasek + Złote Logo 2</title>
+  <title>Sylwester Ticker Hunter PRO v1.1.0 – TVP2 Górny Pasek + Złote Logo 2</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -409,7 +409,7 @@
     <div class="brand">
       <span style="font-size:1.55rem">🎆</span>
       <div>
-        <h1>Sylwester Ticker Hunter PRO v1.0.5 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
+        <h1>Sylwester Ticker Hunter PRO v1.1.0 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
         <div style="font-size:0.74rem;color:var(--muted)">Prawdziwe rozciąganie per-wpis 1.95x + wyostrzanie 3x3 • Detektor 2D złotego „2” • Konsensus wielu klatek • Pre-Roll 5s MP4</div>
       </div>
     </div>
@@ -713,7 +713,7 @@
         <button class="small" onclick="closeGithubModal()">Zamknij</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">
-        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.0.5</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
+        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.1.0</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
       </div>
       <label class="field">
         Repozytorium GitHub (format: <code>TwojNick/nazwa-repo</code>):
@@ -736,7 +736,7 @@
 
   <script>
     // ========= BEZPIECZEŃSTWO (CSRF, HTTPS, SZYFROWANIE KLUCZA, OCHRONA PRZED WYCIEKIEM) =========
-    const APP_VERSION = '1.0.5';
+    const APP_VERSION = '1.1.0';
     const DEFAULT_GITHUB_REPO = 'Sn6000w/TVP-2-TEXT-BOT';
     const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
     const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // limit 2 MB
@@ -873,7 +873,7 @@
     let scanIntervalId = null;
     let activeOcrJobs = 0;
     let lastProcessedCaptureTime = 0;
-    const MAX_PARALLEL_TESSERACT = 3;
+    const activeCenterTrackers = new Set();
     const MAX_LOG_ENTRIES = 250;
 
     let tesseractScheduler = null;
@@ -1044,8 +1044,11 @@
           ? savedPhrases.filter(p => p && typeof p.text === 'string' && p.text.trim().length > 0).slice(0, MAX_TXT_LINES)
           : [];
 
-        const rawV70 = localStorage.getItem('sth_pro_v72_settings');
-        const s = rawV70 ? JSON.parse(rawV70) : {};
+        const rawCur = localStorage.getItem('sth_pro_settings')
+          || localStorage.getItem('sth_pro_v72_settings')
+          || localStorage.getItem('sth_pro_v71_settings')
+          || localStorage.getItem('sth_pro_v70_settings');
+        const s = rawCur ? JSON.parse(rawCur) : {};
         if (s.engine && ['hybrid', 'tesseract', 'gemini'].includes(s.engine)) {
           document.getElementById('engineSelect').value = s.engine;
         } else {
@@ -1111,7 +1114,7 @@
         sound: document.getElementById('chkSound').checked,
         autoDownload: document.getElementById('chkAutoDownload').checked
       };
-      localStorage.setItem('sth_pro_v72_settings', JSON.stringify(s));
+      localStorage.setItem('sth_pro_settings', JSON.stringify(s));
     }
 
     function onGeminiKeyInput() {
@@ -1590,6 +1593,8 @@
     function stopSource() {
       if (isScanning) toggleScanning();
       if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+      activeCenterTrackers.forEach(cancelFn => { try { cancelFn(); } catch (e) {} });
+      activeCenterTrackers.clear();
       stopPreRollBuffers();
       if (simAnimId) { cancelAnimationFrame(simAnimId); simAnimId = null; }
       if (currentStream) {
@@ -1786,6 +1791,7 @@
         const rSamples = [];
         for (let x = 0; x < w; x += rowStep) rSamples.push(sc[rowOff + x]);
         rSamples.sort((a, b) => a - b);
+        if (rSamples.length === 0) continue;
         const rBg = rSamples[Math.floor(rSamples.length * 0.28)];
         const rFg = rSamples[Math.min(rSamples.length - 1, Math.floor(rSamples.length * 0.994))];
         const rDiff = rFg - rBg;
@@ -2264,6 +2270,7 @@
                   useZeroThinking: true,
                   cooldownUntil: Date.now() + 30000,
                   backoffSec: 35,
+                  minIntervalMs: cand.modelName.includes('lite') ? 4500 : 10000,
                   lastUsedAt: 0,
                   latencyMs: 999
                 });
@@ -2294,7 +2301,8 @@
                       modelName: m.name,
                       useZeroThinking: !!probe.useZeroThinking,
                       cooldownUntil: 0,
-                      backoffSec: 25,
+                      backoffSec: 30,
+                      minIntervalMs: m.name.includes('lite') ? 4000 : 9000,
                       lastUsedAt: 0,
                       latencyMs: probe.latencyMs
                     });
@@ -2751,6 +2759,26 @@
       return null;
     }
 
+    function couldPotentiallyMatchAnyPhrase(normMsgText) {
+      if (!phrases || phrases.length === 0 || !normMsgText) return false;
+      const mCompact = normMsgText.replace(/\s+/g, '');
+      if (mCompact.length < 3) return false;
+      const mWords = normMsgText.split(' ').filter(Boolean);
+      for (const p of phrases) {
+        const pNorm = normalizeText(p.text);
+        if (!pNorm) continue;
+        const pWords = pNorm.split(' ').filter(Boolean);
+        const uniq = pWords.filter(w => w.length >= 3 && !COMMON_WORDS.has(w));
+        if (uniq.length > 0) {
+          for (const uw of uniq) {
+            if (mCompact.includes(uw.slice(0, Math.max(3, uw.length - 1)))) return true;
+          }
+        }
+        if (mWords.length >= 1 && pWords.length >= 1 && ocrSim(mWords[0], pWords[0]) >= 0.72) return true;
+      }
+      return false;
+    }
+
     function ingestFrameSegments(segments, capturedAt) {
       trackedMessages = trackedMessages.filter(m => capturedAt - m.lastUpdatedAt <= 22000);
 
@@ -2802,7 +2830,7 @@
 
         if (matchedMsg) {
           const mWords = matchedMsg.text.split(' ').filter(Boolean);
-          const segDisp = seg.displayText || segWords.join(' ').toUpperCase();
+          const segDisp = seg.displayText || segWords.join(' ').toLocaleUpperCase('pl-PL');
           if (matchMode === 'same_start') {
             if (!matchedMsg.endedBeforeLogo) {
               if (hasRight || segWords.length > mWords.length || (segWords.length === mWords.length && segWords[segWords.length - 1].length > mWords[mWords.length - 1].length)) {
@@ -2830,7 +2858,7 @@
           } else if (matchMode === 'compact_stitch' && bestOv) {
             if (!matchedMsg.endedBeforeLogo) {
               matchedMsg.text = bestOv;
-              matchedMsg.displayText = bestOv.toUpperCase();
+              matchedMsg.displayText = bestOv.toLocaleUpperCase('pl-PL');
               matchedMsg.bestConfidence = Math.max(matchedMsg.bestConfidence || 0, conf);
             }
             if (hasRight) matchedMsg.endedBeforeLogo = true;
@@ -2846,7 +2874,7 @@
             matchedMsg.lastCenterFrac = seg.centerFrac;
             matchedMsg.lastWidthFrac = Math.max(0.06, (seg.x1Frac || 0) - (seg.x0Frac || 0));
             const distC = Math.abs(seg.centerFrac - 0.50);
-            if (hasLeft && hasRight && distC <= 0.14 && distC < (matchedMsg.bestCenterDist ?? 1.0)) {
+            if (hasLeft && hasRight && distC <= 0.14 && distC < (matchedMsg.bestCenterDist ?? 1.0) && couldPotentiallyMatchAnyPhrase(matchedMsg.text)) {
               matchedMsg.bestCenterDist = distC;
               matchedMsg.bestCenterFrac = seg.centerFrac;
               matchedMsg.bestCenterDataUrl = captureFullScreenshotDataUrl();
@@ -2857,16 +2885,16 @@
           trackedMessages.push({
             id: ++messageSeq,
             text: segWords.join(' '),
-            displayText: seg.displayText || segWords.join(' ').toUpperCase(),
-            variants: (hasLeft && hasRight) ? [{ norm: segWords.join(' '), disp: seg.displayText || segWords.join(' ').toUpperCase() }] : [],
+            displayText: seg.displayText || segWords.join(' ').toLocaleUpperCase('pl-PL'),
+            variants: (hasLeft && hasRight) ? [{ norm: segWords.join(' '), disp: seg.displayText || segWords.join(' ').toLocaleUpperCase('pl-PL') }] : [],
             bestConfidence: conf,
             startedAfterLogo: hasLeft,
             endedBeforeLogo: hasRight,
             lastCenterFrac: Number.isFinite(seg.centerFrac) ? seg.centerFrac : 0.65,
             lastWidthFrac: (Number.isFinite(seg.x1Frac) && Number.isFinite(seg.x0Frac)) ? Math.max(0.06, seg.x1Frac - seg.x0Frac) : 0.35,
-            bestCenterDist: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14) ? Math.abs(seg.centerFrac - 0.50) : 1.0,
+            bestCenterDist: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14 && couldPotentiallyMatchAnyPhrase(segWords.join(' '))) ? Math.abs(seg.centerFrac - 0.50) : 1.0,
             bestCenterFrac: Number.isFinite(seg.centerFrac) ? seg.centerFrac : null,
-            bestCenterDataUrl: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14) ? captureFullScreenshotDataUrl() : null,
+            bestCenterDataUrl: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14 && couldPotentiallyMatchAnyPhrase(segWords.join(' '))) ? captureFullScreenshotDataUrl() : null,
             firstSeenAt: capturedAt,
             lastUpdatedAt: capturedAt,
             matchedPhraseIds: new Set()
@@ -3004,43 +3032,56 @@
       return bestOk || bestFail;
     }
 
+    function makeBoundaryBadgeNode(hasLogo) {
+      const sp = document.createElement('span');
+      if (hasLogo) {
+        sp.className = 'logo2-tag';
+        sp.textContent = '2';
+      } else {
+        sp.style.color = '#64748b';
+        sp.textContent = '… ';
+      }
+      return sp;
+    }
+
     function renderTrackedMessagesUI() {
       const box = document.getElementById('parsedMsgsBox');
       const recent = trackedMessages.slice(-4);
+      box.textContent = '';
       if (recent.length === 0) {
-        box.innerHTML = '<div style="color:var(--muted);font-size:0.78rem">Czekam na wpisy oddzielone złotym logo „2”...</div>';
+        const empty = document.createElement('div');
+        empty.style.cssText = 'color:var(--muted);font-size:0.78rem';
+        empty.textContent = 'Czekam na wpisy oddzielone złotym logo „2”...';
+        box.appendChild(empty);
         return;
       }
-      box.innerHTML = '';
+      const showPolish = document.getElementById('chkPolishBonus').checked;
       recent.forEach(m => {
         const pill = document.createElement('div');
         const isComplete = m.startedAfterLogo && m.endedBeforeLogo;
         const isHit = m.matchedPhraseIds && m.matchedPhraseIds.size > 0;
         pill.className = 'msg-pill' + (isHit ? ' hit' : (isComplete ? ' complete' : ''));
-        const leftBadge = m.startedAfterLogo ? '<span class="logo2-tag">2</span>' : '<span style="color:#64748b">…</span> ';
-        const rightBadge = m.endedBeforeLogo ? '<span class="logo2-tag">2</span>' : ' <span style="color:#64748b">…</span>';
         const txtSpan = document.createElement('span');
-        txtSpan.textContent = (document.getElementById('chkPolishBonus').checked && m.displayText) ? m.displayText : m.text;
-        pill.innerHTML = leftBadge;
+        txtSpan.textContent = (showPolish && m.displayText) ? m.displayText : m.text;
+        pill.appendChild(makeBoundaryBadgeNode(m.startedAfterLogo));
         pill.appendChild(txtSpan);
-        pill.insertAdjacentHTML('beforeend', rightBadge);
+        pill.appendChild(makeBoundaryBadgeNode(m.endedBeforeLogo));
         box.appendChild(pill);
       });
     }
 
     function renderParsedSegmentsPreview(segs) {
       const box = document.getElementById('parsedMsgsBox');
-      box.innerHTML = '';
+      box.textContent = '';
+      const showPolish = document.getElementById('chkPolishBonus').checked;
       segs.forEach(s => {
         const pill = document.createElement('div');
         pill.className = 'msg-pill' + (s.hasLeftSep && s.hasRightSep ? ' complete' : '');
-        const leftBadge = s.hasLeftSep ? '<span class="logo2-tag">2</span>' : '<span style="color:#64748b">…</span> ';
-        const rightBadge = s.hasRightSep ? '<span class="logo2-tag">2</span>' : ' <span style="color:#64748b">…</span>';
         const txtSpan = document.createElement('span');
-        txtSpan.textContent = (document.getElementById('chkPolishBonus').checked && s.displayText) ? s.displayText : s.text;
-        pill.innerHTML = leftBadge;
+        txtSpan.textContent = (showPolish && s.displayText) ? s.displayText : s.text;
+        pill.appendChild(makeBoundaryBadgeNode(s.hasLeftSep));
         pill.appendChild(txtSpan);
-        pill.insertAdjacentHTML('beforeend', rightBadge);
+        pill.appendChild(makeBoundaryBadgeNode(s.hasRightSep));
         box.appendChild(pill);
       });
     }
@@ -3212,17 +3253,19 @@
     async function fireOcrFrame() {
       if (!isScanning) return;
       const engine = document.getElementById('engineSelect').value;
+      let sharedCap = null;
+      const nowTick = Date.now();
 
-      // TOR GEMINI (Hybryda lub Tylko Gemini) — leci w tle bez żadnego blokowania!
+      // TOR GEMINI (Hybryda lub Tylko Gemini) — leci w tle bez żadnego blokowania i dzieli klatkę z lokalnym OCR!
       if ((engine === 'hybrid' || engine === 'gemini') && !geminiBusy) {
         const pacingMs = Math.max(1500, (Number(document.getElementById('geminiPacingSec').value) || 4.2) * 1000);
-        if (Date.now() - lastGeminiCallAt >= pacingMs && document.getElementById('geminiKey').value.trim()) {
-          const capGem = captureAndSplitRoi();
-          if (capGem) triggerAsyncGeminiLane(capGem, Date.now());
+        if (nowTick - lastGeminiCallAt >= pacingMs && document.getElementById('geminiKey').value.trim()) {
+          sharedCap = captureAndSplitRoi();
+          if (sharedCap) triggerAsyncGeminiLane(sharedCap, nowTick);
         }
       }
 
-      // W trybie "Tylko Gemini" nie uruchamiamy lokalnego OCR, chyba że cała pula Gemini chwilowo odpoczywa na 429
+      // W trybie "Tylko Gemini" nie uruchamiamy lokalnego OCR, chyba że cała pula Gemini chwilowo odpoczywa na 429/503
       if (engine === 'gemini') {
         const anyHealthy = geminiPool.length === 0 || geminiPool.some(m => Date.now() >= m.cooldownUntil);
         if (anyHealthy) return;
@@ -3230,7 +3273,7 @@
 
       // TOR LOKALNEGO OCR PL (1 aktywna klatka naraz -> jej 2-3 wpisy lecą równolegle na 3 wątkach!)
       if (activeOcrJobs >= 1) return;
-      const cap = captureAndSplitRoi();
+      const cap = sharedCap || captureAndSplitRoi();
       if (!cap) return;
 
       const capturedAt = Date.now();
@@ -3341,7 +3384,7 @@
 
       codecHealthTimer = setTimeout(() => {
         if (!currentStream) return;
-        if (!forcedWebmFallback && activeRecorderProfile.isNativeMp4H264 && recSlots[0].chunks.length === 0) {
+        if (!forcedWebmFallback && activeRecorderProfile.isNativeMp4H264 && recSlots.every(s => s.chunks.length === 0)) {
           advanceMp4FallbackAndRestart('brak klatek w 3.5s');
         }
       }, 3500);
@@ -3408,7 +3451,10 @@
       const c = document.createElement('canvas');
       c.width = videoEl.videoWidth || 1280;
       c.height = videoEl.videoHeight || 720;
-      c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
+      const ctx = c.getContext('2d');
+      try {
+        if (videoEl.videoWidth > 0) ctx.drawImage(videoEl, 0, 0, c.width, c.height);
+      } catch (e) {}
       return c.toDataURL('image/png');
     }
 
@@ -3488,12 +3534,22 @@
         let bestSnap = msg?.bestCenterDataUrl && (msg.bestCenterDist < bestDist) ? msg.bestCenterDataUrl : fallbackSnap;
         let bestPct = Math.round((bestSnap === msg?.bestCenterDataUrl ? msg.bestCenterFrac : initCenter) * 100);
         const startedAt = Date.now();
+        let finished = false;
+        let timer = null;
+        const finish = (logText, logType = 'ok') => {
+          if (finished) return;
+          finished = true;
+          if (timer) { clearInterval(timer); timer = null; }
+          activeCenterTrackers.delete(cancelOnStop);
+          if (logText) log(logText, logType);
+          resolve(bestSnap);
+        };
+        const cancelOnStop = () => finish('', 'ok');
+        activeCenterTrackers.add(cancelOnStop);
 
-        const timer = setInterval(() => {
+        timer = setInterval(() => {
           if (!currentStream || !videoEl.videoWidth || (Date.now() - startedAt > 6000)) {
-            clearInterval(timer);
-            log(`📸 Zrzut ekranu gotowy (najbliżej środka: X=${bestPct}%)!`, 'ok');
-            resolve(bestSnap);
+            finish(`📸 Zrzut ekranu gotowy (najbliżej środka: X=${bestPct}%)!`, 'ok');
             return;
           }
 
@@ -3520,9 +3576,7 @@
             }
             // Trafił dokładnie na środek ekranu (<= 50.8%) -> mamy IDEALNY zrzut!
             if (curCenter <= 0.508) {
-              clearInterval(timer);
-              log(`📸 IDEALNY zrzut na samym środku ekranu (X=${bestPct}%)!`, 'hit');
-              resolve(bestSnap);
+              finish(`📸 IDEALNY zrzut na samym środku ekranu (X=${bestPct}%)!`, 'hit');
             }
           }
         }, 50);
@@ -3542,6 +3596,7 @@
 
       const immediateSnap = captureFullScreenshotDataUrl();
       const centeredSnapPromise = waitForCenteredScreenshot(msgObj, immediateSnap);
+      if (msgObj) msgObj.bestCenterDataUrl = null;
       lockAndSaveRecording(phraseText, confidencePct, centeredSnapPromise, entryTimestamp);
     }
 
@@ -3566,13 +3621,16 @@
       const videoUrl = URL.createObjectURL(blob);
       const stamp = getLocalFileTimestamp();
       const safeSlug = normalizeText(label).replace(/\s+/g, '_').slice(0, 32) || 'pozdrowienie';
-      const willBeMp4 = isElectron || serverHasFfmpeg || isMp4Blob;
-      const ext = willBeMp4 ? 'mp4' : 'webm';
-      const videoFilename = `TVP2_${stamp}_${safeSlug}.${ext}`;
+      const willBeMp4OnDisk = isElectron || serverHasFfmpeg || isMp4Blob;
+      const diskExt = willBeMp4OnDisk ? 'mp4' : 'webm';
+      const blobExt = isMp4Blob ? 'mp4' : 'webm';
+      const videoFilename = `TVP2_${stamp}_${safeSlug}.${diskExt}`;
+      const cardDownloadFilename = `TVP2_${stamp}_${safeSlug}.${blobExt}`;
       const imgFilename = `TVP2_${stamp}_${safeSlug}.png`;
 
       addCaptureCard({
-        label, confidencePct, videoUrl, screenshotUrl: resolvedScreenshotUrl, videoFilename, imgFilename, ext,
+        label, confidencePct, videoUrl, screenshotUrl: resolvedScreenshotUrl,
+        videoFilename: cardDownloadFilename, imgFilename, ext: blobExt,
         preSec: actualPreSec, sizeMb: (blob.size / 1024 / 1024).toFixed(1),
         timeStr: new Date().toLocaleTimeString('pl-PL')
       });
@@ -3651,7 +3709,7 @@
           if (currentStream) startSlot(chosenIdx, false);
           await finalizeRecordedBlob({
             chunks: lockedChunks, profile: profileSnapshot, actualMime, label, confidencePct, screenshotUrl,
-            actualPreSec: isElectron && trimStartSec >= 1 ? `${preRollSec}.0` : actualPreBeforeEntry,
+            actualPreSec: (isElectron || serverHasFfmpeg) && trimStartSec >= 1 ? `${preRollSec}.0` : actualPreBeforeEntry,
             trimStartSec
           });
         };
@@ -4043,7 +4101,7 @@
       await loadSavedData();
       startAutoUpdateWatcher();
       ensureTesseractScheduler().catch(e => log('Błąd startu OCR: ' + e.message, 'err'));
-      log('Sylwester Ticker Hunter PRO v1.0.5 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
+      log('Sylwester Ticker Hunter PRO v1.1.0 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
     })();
   </script>
 </body>

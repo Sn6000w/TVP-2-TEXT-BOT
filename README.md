@@ -1,4 +1,4 @@
-# 🎆 TVP-2-TEXT-BOT — Sylwester Ticker Hunter PRO (v1.0.5)
+# 🎆 TVP-2-TEXT-BOT — Sylwester Ticker Hunter PRO (v1.1.0)
 
 Automatyczny łowca napisów z paska TVP2 (Sylwester z Dwójką / TVP VOD), nagrywający cały ekran w **prawdziwym MP4 (Pre-Roll 5s wstecz)**, robiący **zrzut `.png` idealnie na środku ekranu (`X = 50%`)**, obsługujący małe i duże czcionki, polskie znaki (**ĄĆĘŁŃÓŚŹŻ**), wykrzykniki (**`!`**), wielkość liter (**`DUŻE` = `małe`**) oraz hybrydę **Lokalny OCR PL + Multi-Model Gemini AI (odporny na 429 i 503)**.
 
@@ -13,7 +13,7 @@ Automatyczny łowca napisów z paska TVP2 (Sylwester z Dwójką / TVP VOD), nagr
 
 Wejdź w zakładkę [**Releases**](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest), aby pobrać:
 * **`SylwesterTickerHunterPRO.exe`** — gotowa aplikacja na Windows (z wbudowanym FFmpeg MP4),
-* **`SylwesterTickerHunterPRO-v1.0.5.zip`** — pełny pakiet źródłowy + uruchamianie Localhost.
+* **`SylwesterTickerHunterPRO-v1.1.0.zip`** — pełny pakiet źródłowy + uruchamianie Localhost.
 
 ---
 

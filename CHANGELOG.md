@@ -4,6 +4,12 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.1.0 — 2026-12-31
+- Naprawione uruchamianie **FFmpeg** w `server.ps1` dla ścieżek Windows zawierających spacje (bezpośrednie wywołanie `& $script:FfmpegPath @argsList`) oraz dodany limit rozmiaru pliku wideo (600 MB).
+- Dynamiczny odczyt wersji z `package.json` w `server.ps1` oraz bezpieczniejsze nadpisywanie pliku aktualizacji w `main.js` (`fs.renameSync` z fallbackiem `copyFileSync`).
+- Automatyczne podbijanie wersji w `app/index.html` przez `github_publish.ps1`.
+- Audyt `app/index.html`: śledzenie aktywnych trackerów środka ekranu (`activeCenterTrackers`), migracja ustawień `localStorage` (`sth_pro_settings`), ograniczenie zbędnych zrzutów PNG dla cudzych napisów (`couldPotentiallyMatchAnyPhrase`) oraz współdzielenie klatki w trybie HYBRYDA.
+
 ## v1.0.5 — 2026-12-31
 - Poprawka publikacji wydań w `.github/workflows/build-windows.yml`: jawne przekazanie `--repo "${{ github.repository }}"` we wszystkich komendach `gh release view/upload/create` oraz dodanie `shell: pwsh` przy dołączaniu `.exe`.
 - Uproszczenie pól `build` w `package.json` (usunięcie zbędnego `publish: null`).

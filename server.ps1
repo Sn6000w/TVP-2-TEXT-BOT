@@ -127,6 +127,13 @@ function Set-ConfiguredGithubRepo([string]$RepoSlug) {
 }
 
 function Get-CurrentAppVersion {
+  $pkgPath = Join-Path $appBaseDir "package.json"
+  if (Test-Path $pkgPath) {
+    try {
+      $pkg = Get-Content -Path $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($pkg.version -and ($pkg.version -match '^\d+\.\d+(?:\.\d+)?$')) { return $pkg.version.Trim() }
+    } catch {}
+  }
   $idxPath = Join-Path $rootFull "index.html"
   if (Test-Path $idxPath) {
     try {
@@ -134,7 +141,7 @@ function Get-CurrentAppVersion {
       if ($head -match 'PRO\s+v(\d+\.\d+(?:\.\d+)?)') { return $Matches[1] }
     } catch {}
   }
-  return "1.0.5"
+  return "1.1.0"
 }
 
 function Compare-SemVer([string]$A, [string]$B) {
@@ -199,7 +206,7 @@ function Invoke-ZipAutoUpdate {
       return @{ updated = $false; error = "Brak prawidlowego index.html w paczce ZIP." }
     }
 
-    # Wykryj wspolny folder glowny w ZIP (np. SylwesterTickerHunterPRO_v1.0.5/ lub repo-tag/)
+    # Wykryj wspolny folder glowny w ZIP (np. SylwesterTickerHunterPRO_v1.1.0/ lub repo-tag/)
     $topFolders = @($fileEntries | ForEach-Object {
       $parts = $_.Norm.Split("/")
       if ($parts.Length -gt 1) { $parts[0] } else { "" }
@@ -264,7 +271,7 @@ function Invoke-GithubReleaseCheck([string]$RepoOverride) {
   if (-not $repo) { return @{ ok = $false; unconfigured = $true; currentVersion = $curVer } }
 
   try {
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.0.5"; "Accept" = "application/vnd.github+json" }
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.1.0"; "Accept" = "application/vnd.github+json" }
     $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -TimeoutSec 8
     $tag = [string]$rel.tag_name
     $hasUpdate = (Compare-SemVer $tag $curVer) -gt 0
@@ -296,7 +303,7 @@ function Invoke-GithubReleaseInstall([string]$RepoOverride) {
     }
     $safeTag = ($info.latestTag -replace '[^A-Za-z0-9._-]', '_')
     $dlPath = Join-Path $updateDir "GitHub_Update_$safeTag.zip"
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.0.5" }
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.1.0" }
     $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri $info.zipUrl -Headers $headers -OutFile $dlPath -TimeoutSec 25
     $res = Invoke-ZipAutoUpdate
     return @{ ok = [bool]$res.updated; updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag }
@@ -317,6 +324,9 @@ function Invoke-SaveVideoMp4($ctx) {
   $finalMp4 = Join-Path $videosDir ($safeBase + ".mp4")
   $rawExt = if ($isNativeMp4) { ".mp4" } else { ".webm" }
 
+  if ($ctx.Request.ContentLength64 -gt 629145600) {
+    return @{ ok = $false; error = "Plik wideo przekracza limit bezpieczenstwa 600 MB." }
+  }
   if (-not (Test-Path $videosDir)) { New-Item -ItemType Directory -Path $videosDir -Force | Out-Null }
   $tmpPath = Join-Path $videosDir ("_tmp_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + "_" + $safeBase + $rawExt)
 
@@ -347,12 +357,16 @@ function Invoke-SaveVideoMp4($ctx) {
       $argsList += @("-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", $finalMp4)
     }
     try {
-      $proc = Start-Process -FilePath $script:FfmpegPath -ArgumentList $argsList -NoNewWindow -Wait -PassThru
+      # Bezposrednie wywolanie '&' poprawnie cytuje spacje w sciezkach Windows (np. C:\Users\Jan Kowalski\...)!
+      $null = & $script:FfmpegPath @argsList 2>$null
+      $ffCode = $LASTEXITCODE
       Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
-      if ($proc.ExitCode -eq 0 -and (Test-Path $finalMp4) -and (Get-Item $finalMp4).Length -gt 1024) {
+      if ($ffCode -eq 0 -and (Test-Path $finalMp4) -and (Get-Item $finalMp4).Length -gt 1024) {
         return @{ ok = $true; path = $finalMp4; filename = ($safeBase + ".mp4"); ext = "mp4"; converted = $true; trimmed = $needsTrim }
       }
-    } catch {}
+    } catch {
+      Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
+    }
   }
 
   if ($isNativeMp4) {
@@ -366,6 +380,9 @@ function Invoke-SaveVideoMp4($ctx) {
 }
 
 function Invoke-SaveImagePng($ctx) {
+  if ($ctx.Request.ContentLength64 -gt 26214400) {
+    return @{ ok = $false; error = "Zrzut PNG przekracza limit 25 MB." }
+  }
   $rawName = $ctx.Request.Headers["X-STH-Filename"]
   $safeBase = Sanitize-BaseName $rawName
   $finalPng = Join-Path $videosDir ($safeBase + ".png")
@@ -406,7 +423,7 @@ if (-not $listener) {
 
 $ffStatus = if ($script:FfmpegPath) { "AKTYWNY (100% MP4 H.264!)" } else { "Natywny MP4 przegladarki (zbuduj EXE lub zainstaluj ffmpeg dla konwersji WebM->MP4)" }
 Write-Host "==================================================================" -ForegroundColor Cyan
-Write-Host " Sylwester Ticker Hunter PRO v1.0.5 (Hardened): $prefix" -ForegroundColor Green
+Write-Host " Sylwester Ticker Hunter PRO v1.1.0 (Hardened): $prefix" -ForegroundColor Green
 Write-Host " FFmpeg MP4: $ffStatus" -ForegroundColor Yellow
 Write-Host " Folder nagran: $videosDir" -ForegroundColor Cyan
 Write-Host " Folder aktualizacji: $updateDir" -ForegroundColor Magenta

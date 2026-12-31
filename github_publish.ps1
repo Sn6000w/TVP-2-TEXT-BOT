@@ -60,14 +60,21 @@ if ($Mode -eq "first") {
   $commitMsg = "Release v$newVer - TVP-2-TEXT-BOT Auto-Release ZIP + EXE"
 } else {
   Write-Host ("Obecna wersja w package.json: v" + $curVer) -ForegroundColor Yellow
-  $inVer = Read-Host ("Podaj nowa wersje (np. 1.1.0 lub ENTER aby zostawic " + $curVer + ")")
+  $inVer = Read-Host ("Podaj nowa wersje (np. 1.1.5 lub ENTER aby zostawic " + $curVer + ")")
   $newVer = if ([string]::IsNullOrWhiteSpace($inVer)) { $curVer } else { $inVer.Trim().TrimStart("v") }
   if ($newVer -notmatch '^\d+\.\d+\.\d+$') {
-    Write-Host "[BLAD] Nieprawidlowy numer wersji! Uzyj formatu X.Y.Z (np. 1.1.0)." -ForegroundColor Red
+    Write-Host "[BLAD] Nieprawidlowy numer wersji! Uzyj formatu X.Y.Z (np. 1.1.5)." -ForegroundColor Red
     exit 1
   }
   $pkg.version = $newVer
   $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+  $idxHtmlPath = Join-Path $appDir "app\index.html"
+  if (Test-Path $idxHtmlPath) {
+    $idxTxt = [System.IO.File]::ReadAllText($idxHtmlPath, [System.Text.Encoding]::UTF8)
+    $idxTxt = $idxTxt -replace "const APP_VERSION = '[^']+';", ("const APP_VERSION = '" + $newVer + "';")
+    $idxTxt = $idxTxt -replace 'PRO v\d+\.\d+(?:\.\d+)?', ("PRO v" + $newVer)
+    [System.IO.File]::WriteAllText($idxHtmlPath, $idxTxt, (New-Object System.Text.UTF8Encoding($false)))
+  }
 
   $inMsg = Read-Host "Krotki opis zmian (ENTER = domyslny)"
   $commitMsg = if ([string]::IsNullOrWhiteSpace($inMsg)) { "Release v$newVer - Aktualizacja TVP-2-TEXT-BOT" } else { $inMsg.Trim() }
@@ -158,7 +165,7 @@ if ($pushCode -ne 0) {
 # 5. Live weryfikacja GitHub Actions i Releases (czekamy az Etap 1 utworzy Release z .ZIP!)
 Write-Host ""
 Write-Host "[5/5] Sprawdzam na zywo status GitHub Actions i Releases dla v$newVer..." -ForegroundColor Cyan
-$hdr = @{ "User-Agent" = "TVP2-Text-Bot-Publisher/1.0.5"; "Accept" = "application/vnd.github+json" }
+$hdr = @{ "User-Agent" = "TVP2-Text-Bot-Publisher/1.1.0"; "Accept" = "application/vnd.github+json" }
 $relFound = $false
 $lastRunUrl = "$repoWebUrl/actions"
 
