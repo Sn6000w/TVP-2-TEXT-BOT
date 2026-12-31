@@ -4,6 +4,11 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.2.5 — 2026-12-31
+- Korekta `README.md` (tymczasowe badge'e `shields.io` przed odblokowaniem plików `.png` w `.gitignore`).
+- Uproszczenie skryptów `package.json`, `Zbuduj_EXE.bat` oraz `.github/workflows/build-windows.yml` (usunięcie wpisu `build-fallback` i bezpośredniego wywołania `electron-packager`, które zostało w pełni naprawione w `v1.3.0`).
+- Ujednolicenie numeracji plików i notatki `CHANGELOG.md` w wydaniu `v1.2.5`.
+
 ## v1.2.0 — 2026-12-31
 - Dodanie pliku **`CHANGELOG.md`** do repozytorium i paczki wydania.
 - Nowa struktura **`README.md`** wzorowana na nowoczesnych projektach open-source: baner repozytorium, badge'e w `assets/badges/*.png`, przycisk pobierania, tabela narzędzi, sekcje FAQ oraz instrukcja instalacji.

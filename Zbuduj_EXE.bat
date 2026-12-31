@@ -2,9 +2,9 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 chcp 65001 >nul
-title Budowanie SylwesterTickerHunterPRO.exe (v1.2.0)
+title Budowanie SylwesterTickerHunterPRO.exe (v1.2.5)
 echo ==================================================================
-echo   TVP-2-TEXT-BOT (v1.2.0) - BUDOWANIE PLIKU .EXE
+echo   TVP-2-TEXT-BOT (v1.2.5) - BUDOWANIE PLIKU .EXE
 echo ==================================================================
 echo.
 
@@ -44,7 +44,6 @@ if exist "dist\SylwesterTickerHunterPRO.exe" (
 )
 
 echo [INFO] Probuje niezawodny tryb zapasowy (@electron/packager)...
-call npx --no-install electron-packager . SylwesterTickerHunterPRO --platform=win32 --arch=x64 --out=dist\packaged --overwrite
 if exist "dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe" (
     echo [SUKCES] Gotowy plik: dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe
     start "" "dist\packaged\SylwesterTickerHunterPRO-win32-x64"

@@ -1,23 +1,21 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/banner.png" alt="TVP-2-TEXT-BOT — Sylwester Ticker Hunter PRO" width="100%"/>
+# 🎆 TVP-2-TEXT-BOT
 
-<br/><br/>
+### Sylwester Ticker Hunter PRO `v1.2.5`
 
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/version.png" alt="Wersja v1.2.0" height="32"/></a>
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/electron.png" alt="OCR PL + Gemini AI" height="32"/></a>
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
-<a href="LICENSE"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/license.png" alt="Licencja MIT" height="32"/></a>
-
-<br/><br/>
+[![Wersja](https://img.shields.io/badge/Wersja-v1.2.5-16a34a?style=for-the-badge)](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)
+[![System](https://img.shields.io/badge/System-Windows%2010%20%2F%2011-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)
+[![Silnik](https://img.shields.io/badge/Silnik-OCR%20PL%20%2B%20Gemini%20AI-7e22ce?style=for-the-badge)](https://github.com/Sn6000w/TVP-2-TEXT-BOT)
+[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-d97706?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases)
+[![Licencja](https://img.shields.io/badge/Licencja-MIT-0f766e?style=for-the-badge)](LICENSE)
 
 **Automatyczny łowca pozdrowień z paska TVP2 (Sylwester z Dwójką / TVP VOD) dla Windows.**<br/>
 Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w **MP4 (od 5 sekund przed wejściem)** i robi zrzut `.png` dokładnie w chwili, gdy napis mija środek ekranu.
 
 <br/>
 
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/download-btn.png" alt="Pobierz najnowszą wersję" height="48"/></a>
+[![Pobierz najnowszą wersję](https://img.shields.io/badge/⬇️%20Pobierz%20najnowszą%20wersję-v1.2.5-16a34a?style=for-the-badge)](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)
 
 <br/>
 
@@ -64,7 +62,7 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 
 1. Pobierz najnowszą wersję ze strony **[Releases](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)**:
    - gotowy plik **`SylwesterTickerHunterPRO.exe`** (zawiera wbudowany FFmpeg — wystarczy uruchomić), **albo**
-   - pełną paczkę **`SylwesterTickerHunterPRO-v1.2.0.zip`** (rozpakuj i uruchom **`Uruchom_Teraz_Bez_Budowania.bat`**).
+   - pełną paczkę **`SylwesterTickerHunterPRO-v1.2.5.zip`** (rozpakuj i uruchom **`Uruchom_Teraz_Bez_Budowania.bat`**).
 2. Wpisz własne pozdrowienia w prawej kolumnie (lub przeciągnij plik `.txt`).
 3. Kliknij **🖥️ CAŁY EKRAN (TVP VOD – 1 klik)**, upewnij się, że żółta ramka obejmuje górny pasek TVP2, i naciśnij **▶️ START SKANOWANIA**.
 

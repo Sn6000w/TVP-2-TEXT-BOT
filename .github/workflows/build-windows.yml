@@ -129,8 +129,6 @@ jobs:
             exit 0
           }
 
-          Write-Host "=== [TRY 3/3] Official @electron/packager (zero winCodeSign / zero NSIS) ==="
-          npx --no-install electron-packager . SylwesterTickerHunterPRO --platform=win32 --arch=x64 --out=dist/packaged --overwrite --ignore="^/(dist|\.git|\.github)"
           if (Test-Path "dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe") {
             $packZip = "dist\SylwesterTickerHunterPRO-Windows-EXE.zip"
             Compress-Archive -Path "dist\packaged\SylwesterTickerHunterPRO-win32-x64\*" -DestinationPath $packZip -Force
