@@ -1,0 +1,13 @@
+# Co nowego — TVP-2-TEXT-BOT
+
+Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnowszą wersję zawsze pobierzesz w zakładce **[Releases](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)**.
+
+---
+
+## v1.0.0 — 2026-12-31
+- Pierwsze publiczne wydanie **TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO)**:
+  - Nagrywanie całego ekranu w **MP4** z 2-slotowym buforem **Pre-Roll 5 s** (natywna kaskada `H.264 + AAC/Opus` lub konwersja przez wbudowany FFmpeg).
+  - Zrzut ekranu `.png` idealnie na środku (`X = 50%`) dzięki trackerowi złotych logo `[2]…[2]` 20 FPS.
+  - Hybryda 3-torowa: podgląd 12 FPS, 3-wątkowy **Lokalny OCR PL** (`Tesseract.js`) oraz niezależny tor **Gemini Vision AI** z rotacją modeli i adaptacyjnym tempem.
+  - Obsługa małych czcionek, pełnych polskich znaków (`ĄĆĘŁŃÓŚŹŻ`), wykrzykników (`!`), dopasowania `DUŻE = małe` oraz importu/eksportu list `.txt` (UTF-8 / Windows-1250).
+  - Szyfrowanie klucza Gemini (Windows DPAPI w `.exe` / AES-GCM 256-bit w Localhost), token CSRF (`X-STH-Token`), Rate Limit, ścisłe CSP, ochrona ZIP-Slip, Auto-Updater (GitHub Releases + `Pobrane\TVP 2 Update`), wbudowany Symulator TVP2 1:1 oraz skrypty `Uruchom_Teraz_Bez_Budowania.bat`, `Zbuduj_EXE.bat`, `Aktualizuj_Teraz.bat`, `Opublikuj_Na_GitHub.bat` i `Wydaj_Nowa_Wersje_GitHub.bat`.

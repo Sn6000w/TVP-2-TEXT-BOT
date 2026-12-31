@@ -1,0 +1,4 @@
+# Szablon pliku .TXT (1 linia = 1 pełna treść wpisu, wielkość liter bez znaczenia)
+# Usuń te przykładowe linie i wpisz własne pozdrowienia:
+Pozdrowienia dla wszystkich widzów!
+Szczęśliwego Nowego Roku!

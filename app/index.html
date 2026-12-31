@@ -1,0 +1,4050 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!--STH_CSRF_META-->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self';" />
+  <title>Sylwester Ticker Hunter PRO v1.0.0 – TVP2 Górny Pasek + Złote Logo 2</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #080c15;
+      --panel: #111827;
+      --panel-2: #1a2338;
+      --border: #263450;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-2: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+    header {
+      background: linear-gradient(90deg, #0f172a, #241242, #0f172a);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.12rem; font-weight: 800; color: #fff; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(34, 197, 94, 0.5); }
+    .badge.blue { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .badge.err  { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: var(--red); }
+    .badge.rec  { background: rgba(239, 68, 68, 0.25); color: #fecaca; border-color: var(--red); animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.58fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.93rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #f8fafc;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent-2); background: #233252; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    button.primary:hover:not(:disabled) { background: #1d4ed8; }
+    button.start { background: #16a34a; border-color: #22c55e; color: #fff; }
+    button.start:hover:not(:disabled) { background: #15803d; }
+    button.danger { background: #dc2626; border-color: #ef4444; color: #fff; }
+    button.danger:hover:not(:disabled) { background: #b91c1c; }
+    button.gold { background: rgba(250, 204, 21, 0.15); border-color: var(--accent); color: var(--accent); }
+    button.gold:hover:not(:disabled) { background: rgba(250, 204, 21, 0.28); }
+    button.purple { background: rgba(168, 85, 247, 0.18); border-color: var(--purple); color: #e9d5ff; }
+    button.purple:hover:not(:disabled) { background: rgba(168, 85, 247, 0.32); }
+    button.small { padding: 4px 9px; font-size: 0.76rem; }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #04060c;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: none;
+    }
+    video#liveVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .placeholder-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .roi-box {
+      position: absolute;
+      border: 2.5px solid var(--accent);
+      background: rgba(250, 204, 21, 0.08);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+      cursor: move;
+      display: none;
+      z-index: 5;
+    }
+    .roi-label {
+      position: absolute;
+      bottom: -21px;
+      left: 0;
+      background: var(--accent);
+      color: #000;
+      font-size: 0.69rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 0 0 4px 4px;
+      white-space: nowrap;
+    }
+    .roi-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border: 2px solid #000;
+      border-radius: 3px;
+    }
+    .roi-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+    .roi-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+    .roi-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+    .roi-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding: 7px 10px;
+      background: #0a101f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .status-strip strong { color: var(--text); }
+
+    .verify-banner {
+      display: none;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.55);
+      color: #a5f3fc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .verify-banner.show { display: block; }
+
+    .alert-banner {
+      display: none;
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      justify-content: space-between;
+      align-items: center;
+      animation: pulse 0.8s infinite;
+    }
+    .alert-banner.show { display: flex; }
+
+    .ocr-preview-wrap {
+      margin-top: 10px;
+      background: #060911;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .ocr-controls-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1e293b;
+      align-items: end;
+    }
+    @media (max-width: 820px) { .ocr-controls-inline { grid-template-columns: 1fr; } }
+    .ocr-preview-wrap canvas {
+      width: 100%;
+      max-height: 78px;
+      object-fit: contain;
+      background: #ffffff;
+      border-radius: 5px;
+      display: block;
+      border: 1px solid #334155;
+    }
+
+    .parsed-msgs-wrap {
+      margin-top: 8px;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 52px;
+    }
+    .parsed-msgs-title {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .msg-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .msg-pill {
+      font-family: Consolas, monospace;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #131c31;
+      border: 1px solid #2a3a5c;
+      color: #cbd5e1;
+      max-width: 100%;
+      word-break: break-word;
+    }
+    .msg-pill.complete { border-color: #06b6d4; background: rgba(6, 182, 212, 0.14); color: #cffafe; }
+    .msg-pill.hit { border-color: #22c55e; background: rgba(34, 197, 94, 0.24); color: #dcfce7; font-weight: 700; }
+    .logo2-tag {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.7rem;
+      padding: 0 5px;
+      border-radius: 4px;
+      margin: 0 3px;
+    }
+    .closest-bar {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      background: #090e1b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      width: 100%;
+      font-family: inherit;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .input-group { display: flex; gap: 8px; margin-bottom: 8px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: var(--muted); }
+    label.check { display: flex; align-items: center; gap: 7px; font-size: 0.81rem; color: var(--text); cursor: pointer; }
+
+    .txt-dropzone {
+      border: 1.5px dashed #3b82f6;
+      background: rgba(37, 99, 235, 0.08);
+      border-radius: 9px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .txt-dropzone.dragover { background: rgba(37, 99, 235, 0.25); border-color: var(--accent); }
+
+    .phrase-list { display: flex; flex-direction: column; gap: 6px; max-height: 245px; overflow-y: auto; padding-right: 2px; }
+    .phrase-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0c1222;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+    .phrase-item.matched { border-color: var(--green); background: rgba(34, 197, 94, 0.13); }
+    .phrase-text { font-size: 0.85rem; font-weight: 600; word-break: break-word; }
+    .phrase-meta { font-size: 0.71rem; color: var(--muted); margin-top: 2px; }
+    .kw-tag { color: #fde047; font-weight: 600; }
+    .kw-warn { color: #fca5a5; font-weight: 600; }
+
+    .captures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+    .capture-card {
+      background: #0c1222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .capture-card video { width: 100%; border-radius: 6px; background: #000; max-height: 165px; object-fit: contain; }
+    .log-box {
+      background: #060911;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      height: 145px;
+      overflow-y: auto;
+      font-family: Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .log-entry { margin-bottom: 3px; }
+    .log-entry.ok { color: #86efac; }
+    .log-entry.hit { color: #fde047; font-weight: 700; }
+    .log-entry.err { color: #fca5a5; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 860px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+    .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .source-card {
+      background: #0a0f1d;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .source-card.screen-item { border-color: #2563eb; background: rgba(37, 99, 235, 0.1); }
+    .source-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .source-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: #000; }
+    .source-card .sname { font-size: 0.79rem; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="font-size:1.55rem">🎆</span>
+      <div>
+        <h1>Sylwester Ticker Hunter PRO v1.0.0 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
+        <div style="font-size:0.74rem;color:var(--muted)">Prawdziwe rozciąganie per-wpis 1.95x + wyostrzanie 3x3 • Detektor 2D złotego „2” • Konsensus wielu klatek • Pre-Roll 5s MP4</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+      <button class="small primary" onclick="openGithubModal()" title="Automatyczne aktualizacje z GitHub Releases">☁️ Auto-Update GitHub</button>
+      <button class="small purple" onclick="openUpdateFolder()" title="Wrzuć tu nowy plik .zip, a aplikacja zaktualizuje się sama!">🔄 Folder aktualizacji</button>
+      <span id="envBadge" class="badge">Desktop / Localhost</span>
+      <span id="ocrBadge" class="badge">OCR: Ładowanie...</span>
+      <span id="codecBadge" class="badge blue">Format: MP4</span>
+      <span id="bufferBadge" class="badge">Bufor w tle: Czeka</span>
+      <span id="scanBadge" class="badge">Oczekuje</span>
+      <span id="recBadge" class="badge rec" style="display:none">● ZAPISYWANIE MP4</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEWA KOLUMNA -->
+    <div>
+      <div id="alertBanner" class="alert-banner">
+        <span id="alertText">🎉 ZŁAPANO CAŁY TWÓJ WPIS OD ZŁOTEGO LOGO „2”!</span>
+        <button class="small" style="background:#000;color:#fff;border:none" onclick="dismissAlert()">OK</button>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>1. Przechwytywanie ekranu (TVP VOD – cały ekran MP4)</span>
+          <span id="resInfo" style="font-size:0.75rem;color:var(--muted)">Brak sygnału</span>
+        </h2>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="primary" onclick="startFullScreenCapture(true)">🖥️ CAŁY EKRAN (TVP VOD – 1 klik)</button>
+          <button onclick="startFullScreenCapture(false)">🪟 Wybierz monitor / okno</button>
+          <button class="gold" onclick="startSimulator()">🧪 Symulator TVP2 1:1</button>
+          <button onclick="stopSource()">⏹️ Stop źródła</button>
+        </div>
+
+        <div id="stageWrap" class="stage-wrap">
+          <video id="liveVideo" autoplay muted playsinline></video>
+          <div id="placeholderMsg" class="placeholder-msg">
+            <div style="font-size:2.1rem;margin-bottom:6px">🖥️</div>
+            <strong>Kliknij „🖥️ CAŁY EKRAN (TVP VOD – 1 klik)” lub „🧪 Symulator TVP2 1:1”</strong>
+            <p style="font-size:0.82rem;margin-top:5px;max-width:560px">
+              Każdy wpis między złotymi logo <b>„2”</b> jest wycinany osobno, powiększany z prawdziwym rozciągnięciem <b>1.95x</b> (bez zgniatania liter!) i wyostrzany filtrem 3×3 przed odczytem OCR.
+            </p>
+          </div>
+          <div id="roiBox" class="roi-box">
+            <div class="roi-label">GÓRNY PASEK TVP2 (Auto-lock na litery • Nagrywa CAŁY ekran!)</div>
+            <div class="roi-handle nw" data-dir="nw"></div>
+            <div class="roi-handle ne" data-dir="ne"></div>
+            <div class="roi-handle sw" data-dir="sw"></div>
+            <div class="roi-handle se" data-dir="se"></div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:10px;justify-content:space-between;">
+          <div class="btn-row">
+            <button id="btnStartScan" class="start" onclick="toggleScanning()" disabled>▶️ START SKANOWANIA</button>
+            <button class="purple" id="btnTestOcr" onclick="testSingleFrameOcr()" disabled>🔬 Testuj odczyt TERAZ</button>
+            <button class="gold" id="btnAutoDetect" onclick="autoDetectTicker()" disabled>✨ Auto Wykryj pasek</button>
+            <button id="btnManualRec" onclick="triggerManualRecording()" disabled>🔴 Test MP4</button>
+          </div>
+          <div class="btn-row">
+            <button class="small" onclick="setRoiTop()">⬆️ Góra (TVP2)</button>
+            <button class="small" onclick="setRoiBottom()">⬇️ Dół</button>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <span>⚡ Skanowanie: <strong id="ocrSpeedInfo">Gotowy</strong></span>
+          <span>🎞️ Bufor w tle: <strong id="preRollLiveInfo">Nieaktywny</strong></span>
+          <span>💾 Zapis: <strong id="saveModeInfo">MP4 (10 Mbps)</strong></span>
+        </div>
+
+        <div id="verifyBanner" class="verify-banner"></div>
+
+        <!-- PODGLĄD I KALIBRACJA NA ŻYWO -->
+        <div class="ocr-preview-wrap">
+          <div class="ocr-controls-inline">
+            <label class="field">
+              Tryb filtra TVP2:
+              <select id="filterMode" onchange="saveSettings(); refreshPreviewOnly()">
+                <option value="tvp2_navy">TVP2 Granatowy Pasek + Złote „2” (AUTO – Zalecane)</option>
+                <option value="white_text">Ogólny: jasne litery na ciemnym tle</option>
+                <option value="none">Oryginał (bez filtra – dla Gemini AI)</option>
+              </select>
+            </label>
+            <label class="field">
+              Rozciągnięcie liter TVP2 (per-wpis!): <strong id="stretchVal" style="color:#38bdf8">1.95x</strong>
+              <input type="range" id="stretchX" min="1.1" max="2.5" step="0.05" value="1.95" oninput="document.getElementById('stretchVal').textContent=Number(this.value).toFixed(2)+'x'; saveSettings(); refreshPreviewOnly()" />
+            </label>
+            <label class="field">
+              Korekta progu liter: <strong id="threshOffVal" style="color:var(--accent)">0</strong>
+              <input type="range" id="threshOffset" min="-35" max="35" step="2" value="0" oninput="document.getElementById('threshOffVal').textContent=this.value; saveSettings(); refreshPreviewOnly()" />
+            </label>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-bottom:4px">
+            <span>Podgląd wyostrzonych liter dla OCR — niebieskie linie <b style="color:#f59e0b">[2]</b> wskazują wykryte złote logo „2”:</span>
+            <span id="sepCountInfo" style="color:#f59e0b;font-weight:700">Wykryte złote logo [2]: 0</span>
+          </div>
+          <canvas id="roiCanvas" width="900" height="72"></canvas>
+
+          <div class="parsed-msgs-wrap">
+            <div class="parsed-msgs-title">
+              <span>Rozdzielone pojedyncze wpisy z paska (od <span class="logo2-tag">2</span> do <span class="logo2-tag">2</span>):</span>
+              <span id="rawOcrLineInfo" style="color:#7dd3fc"></span>
+            </div>
+            <div id="parsedMsgsBox" class="msg-pills">
+              <div style="color:var(--muted);font-size:0.78rem">Osobne wpisy odczytane między złotymi logo „2” pojawią się tutaj na żywo...</div>
+            </div>
+          </div>
+
+          <div class="closest-bar">
+            <span id="closestMatchInfo">Status: czeka na pełny wpis od [2] do [2]...</span>
+            <span id="discardedCountInfo" style="color:var(--muted)">Auto-usuniętych buforów cudzych: 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>🎬 Złapane Nagrania MP4 (Cały Ekran • 5s przed logo „2”) (<span id="capturesCount">0</span>)</span>
+          <button id="btnOpenFolder" class="small purple" style="display:none" onclick="openOutputFolder()">📂 Otwórz folder z nagraniami</button>
+        </h2>
+        <div id="capturesGrid" class="captures-grid">
+          <div style="color:var(--muted);font-size:0.83rem">Plik zapisze się tutaj <b>wyłącznie dla Twojego całego wpisu</b> od złotego logo „2” do następnego logo „2”. Cudze wpisy są automatycznie usuwane z bufora!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRAWA KOLUMNA -->
+    <div>
+      <div class="card">
+        <h2>
+          <span>2. Lista TWOICH tekstów do złapania (<span id="phrasesCount">0</span>)</span>
+          <div class="btn-row">
+            <button class="small" onclick="openBulkModal()">📋 Wklej listę</button>
+            <button class="small" onclick="exportTxt()">💾 Eksport .TXT</button>
+            <button class="small danger" onclick="clearAllPhrases()">🗑️ Wyczyść</button>
+          </div>
+        </h2>
+
+        <div id="txtDropzone" class="txt-dropzone">
+          <div style="font-size:0.79rem">
+            <strong style="color:#93c5fd">📄 Import z pliku .TXT</strong>
+            <div style="color:var(--muted);font-size:0.73rem">Upuść plik .txt tutaj lub kliknij przycisk (1 linia = 1 pełny SMS)</div>
+          </div>
+          <div>
+            <input type="file" id="txtFileInput" accept=".txt,text/plain" style="display:none" onchange="handleTxtFileSelect(event)" />
+            <button class="primary small" onclick="document.getElementById('txtFileInput').click()">📂 Importuj plik .TXT</button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <input type="text" id="phraseInput" placeholder="Wpisz treść SMS-a (wielkość liter bez znaczenia: małe = DUŻE)..." onkeydown="if(event.key==='Enter') addPhrase()" />
+          <button class="primary" onclick="addPhrase()">Dodaj</button>
+        </div>
+
+        <div id="phraseList" class="phrase-list"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>3. Silnik odczytu, Logo „2” i MP4</span></h2>
+
+        <label class="field">
+          Silnik odczytu napisów (z polskimi znakami ĄĆĘŁŃÓŚŹŻ):
+          <select id="engineSelect" onchange="toggleApiField()">
+            <option value="hybrid">🚀 HYBRYDA: Gemini AI (co 4.2s + rotacja modeli, ZERO 429) + Lokalny OCR PL (Najlepszy!)</option>
+            <option value="tesseract">⚡ Tylko Lokalny OCR PL (3 wątki, 0 kluczy API, 0 limitów)</option>
+            <option value="gemini">✨ Tylko Gemini Vision AI (bezpieczne tempo + rotacja modeli, ZERO 429)</option>
+          </select>
+        </label>
+
+        <div id="geminiKeyWrap" style="display:none;margin-top:8px;padding:9px;background:#0a1020;border:1px solid #2b3a5e;border-radius:8px;">
+          <label class="field">
+            Twój klucz API Google Gemini (darmowy z aistudio.google.com/apikey):
+            <div style="display:flex;gap:6px;margin-top:2px">
+              <input type="password" id="geminiKey" autocomplete="off" spellcheck="false" placeholder="Wklej własny klucz z aistudio.google.com/apikey" oninput="onGeminiKeyInput()" />
+              <button class="purple small" style="white-space:nowrap" onclick="testGeminiKeyConnection()">🔌 Testuj</button>
+              <button class="danger small" style="white-space:nowrap" onclick="clearSavedGeminiKey()" title="Usuń zapisany klucz z urządzenia">🗑️</button>
+            </div>
+          </label>
+          <div class="field-grid" style="margin-top:6px">
+            <label class="field">
+              Strategia modeli Gemini:
+              <select id="geminiModelSelect" onchange="onGeminiKeyInput()">
+                <option value="auto">Auto-Rotacja (przełącza modele bez 429 – Zalecane)</option>
+                <option value="models/gemini-flash-latest">gemini-flash-latest</option>
+                <option value="models/gemini-flash-lite-latest">gemini-flash-lite-latest</option>
+                <option value="models/gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="models/gemini-2.0-flash">gemini-2.0-flash</option>
+              </select>
+            </label>
+            <label class="field">
+              Odstęp zapytań Gemini (s) — 4.2s = ZERO 429:
+              <input type="number" id="geminiPacingSec" value="4.2" min="1.5" max="15" step="0.3" onchange="saveSettings()" />
+            </label>
+          </div>
+          <div id="geminiStatusLine" style="font-size:0.73rem;color:var(--muted);margin-top:5px">
+            🔒 Każdy użytkownik podaje własny klucz (szyfrowany lokalnie, wysyłany w nagłówku HTTPS — nigdy w URL ani w Git). Wskazówka: ustaw darmowy tier lub limit wydatków (Spend Cap) w Google AI Studio.
+          </div>
+        </div>
+
+        <label class="field" style="margin-top:8px">
+          Tryb dopasowania względem logo „2”:
+          <select id="boundaryMode" onchange="saveSettings()">
+            <option value="exact_message">TYLKO CAŁY MÓJ WPIS: dokładnie od [2] do [2] (0% szans na kawałek w cudzym!)</option>
+            <option value="starts_after_logo">ZACZYNA SIĘ OD MOJEGO TEKSTU zaraz po [2] (gdy TVP dopisuje podpis na końcu)</option>
+          </select>
+        </label>
+
+        <div class="field-grid">
+          <label class="field">
+            Częstotliwość skanowania (ms):
+            <input type="number" id="scanInterval" value="250" min="150" max="3000" step="50" onchange="onScanIntervalChange()" />
+          </label>
+          <label class="field">
+            Wymagana pewność całości (%):
+            <input type="number" id="fuzzyThreshold" value="78" min="68" max="100" step="1" onchange="saveSettings()" />
+          </label>
+          <label class="field">
+            Sekund PRZED wejściem [2]:
+            <input type="number" id="preRollSec" value="5" min="3" max="15" step="1" onchange="onPreRollSettingChange()" />
+          </label>
+          <label class="field">
+            Nagrywanie PO potwierdzeniu (s):
+            <input type="number" id="postRollSec" value="12" min="5" max="60" step="1" onchange="saveSettings()" />
+          </label>
+          <label class="field">
+            Jakość wideo MP4:
+            <select id="qualitySelect" onchange="onQualityChange()">
+              <option value="10000000">WYSOKA STABILNA (10 Mbps • 30 FPS – Zalecana)</option>
+              <option value="16000000">ULTRA (16 Mbps • 60 FPS – mocny PC)</option>
+              <option value="6000000">OSZCZĘDNA (6 Mbps • 30 FPS)</option>
+            </select>
+          </label>
+          <label class="field">
+            Przerwa powtórki tej samej frazy (s):
+            <input type="number" id="cooldownSec" value="30" min="5" max="120" step="5" onchange="saveSettings()" />
+          </label>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:11px">
+          <label class="check"><input type="checkbox" id="chkAutoLockBand" checked onchange="saveSettings(); refreshPreviewOnly()" /> Auto-lock granatowego paska (automatycznie wycina złote ramki góra/dół)</label>
+          <label class="check"><input type="checkbox" id="chkGoldLogo2" checked onchange="saveSettings(); refreshPreviewOnly()" /> Detektor 2D złotego logo „2” (nie myli z ramką ani tłem)</label>
+          <label class="check"><input type="checkbox" id="chkSharpen" checked onchange="saveSettings(); refreshPreviewOnly()" /> Wyostrzanie krawędzi liter 3×3 (Unsharp Mask – lepszy OCR na streamie)</label>
+          <label class="check"><input type="checkbox" id="chkPolishBonus" checked onchange="saveSettings()" /> Wykrywaj i wyświetlaj polskie znaki (ĄĆĘŁŃÓŚŹŻ) oraz wykrzykniki (!) + bonus</label>
+          <label class="check"><input type="checkbox" id="chkStrictExcl" onchange="saveSettings()" /> Wymagaj wykrzykników (!) dokładnie wtedy, gdy są w Twojej frazie</label>
+          <label class="check"><input type="checkbox" id="chkAutoGithubUpdate" checked onchange="saveSettings()" /> Sprawdzaj nowe wersje na GitHub automatycznie przy starcie</label>
+          <label class="check"><input type="checkbox" id="chkSound" checked onchange="saveSettings()" /> Alarm dźwiękowy po potwierdzeniu całości</label>
+          <label class="check"><input type="checkbox" id="chkAutoDownload" checked onchange="saveSettings()" /> Automatycznie zapisuj / pobieraj plik wideo</label>
+        </div>
+
+        <div class="btn-row" style="margin-top:10px">
+          <button class="small" onclick="playAlarmSound()">🔊 Test alarmu</button>
+          <button class="small" onclick="clearRollingBuffer()">🧹 Wyczyść bufor wpisów</button>
+          <button class="small" onclick="addSamplePhrases()">+ Wstaw 1 przykładową frazę testową</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>4. Dziennik zdarzeń</span>
+          <button class="small" onclick="document.getElementById('logBox').innerHTML=''">Wyczyść</button>
+        </h2>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal wyboru ekranu/okna (Electron) -->
+  <div id="sourceModal" class="modal-bg">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>🖥️ Wybierz cały ekran (zalecane) lub okno</h3>
+        <button class="small" onclick="closeSourceModal()">Zamknij</button>
+      </div>
+      <div id="sourcesGrid" class="sources-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal wklejania listy -->
+  <div id="bulkModal" class="modal-bg">
+    <div class="modal" style="max-width:560px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3>📋 Wklej listę tekstów (1 linia = 1 pełny SMS)</h3>
+        <button class="small" onclick="closeBulkModal()">Zamknij</button>
+      </div>
+      <textarea id="bulkTextarea" rows="8" placeholder="Wpisz własne pozdrowienia (1 linia = 1 pełny wpis), np.:&#10;Pozdrowienia dla wszystkich widzów!&#10;Szczęśliwego Nowego Roku!"></textarea>
+      <div class="btn-row" style="margin-top:10px;justify-content:flex-end">
+        <button onclick="closeBulkModal()">Anuluj</button>
+        <button class="primary" onclick="importFromBulkText()">Dodaj wszystkie linie</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Modal GitHub Auto-Updater -->
+  <div id="githubModal" class="modal-bg">
+    <div class="modal" style="max-width:560px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3>☁️ Automatyczne aktualizacje z GitHub Releases</h3>
+        <button class="small" onclick="closeGithubModal()">Zamknij</button>
+      </div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">
+        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.0.0</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
+      </div>
+      <label class="field">
+        Repozytorium GitHub (format: <code>TwojNick/nazwa-repo</code>):
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <input type="text" id="githubRepoInput" value="Sn6000w/TVP-2-TEXT-BOT" placeholder="Sn6000w/TVP-2-TEXT-BOT" />
+          <button class="primary small" style="white-space:nowrap" onclick="saveGithubRepoSetting()">💾 Zapisz</button>
+        </div>
+      </label>
+      <div id="ghStatusBox" style="margin-top:10px;padding:10px;background:#0a1020;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;color:var(--muted)">
+        Wpisz swoje repozytorium GitHub (lub użyj skryptu <code>Opublikuj_Na_GitHub.bat</code>, który uzupełni je automatycznie) i kliknij „Sprawdź teraz”.
+      </div>
+      <div class="btn-row" style="margin-top:12px;justify-content:flex-end">
+        <button onclick="checkGithubUpdatesUI(false)">🔍 Sprawdź teraz</button>
+        <button id="btnInstallGhUpdate" class="start" onclick="installGithubUpdateNow()" disabled>⬇️ Pobierz i zainstaluj aktualizację</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="simCanvas" width="1280" height="720" style="display:none"></canvas>
+
+  <script>
+    // ========= BEZPIECZEŃSTWO (CSRF, HTTPS, SZYFROWANIE KLUCZA, OCHRONA PRZED WYCIEKIEM) =========
+    const APP_VERSION = '1.0.0';
+    const DEFAULT_GITHUB_REPO = 'Sn6000w/TVP-2-TEXT-BOT';
+    const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+    const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // limit 2 MB
+    const MAX_TXT_LINES = 5000;
+    const MAX_PHRASE_LEN = 300;
+    const isElectron = !!(window.electronAPI && window.electronAPI.isElectron);
+
+    function getCsrfHeaders() {
+      const meta = document.querySelector('meta[name="sth-csrf"]');
+      return meta && meta.content ? { 'X-STH-Token': meta.content } : {};
+    }
+
+    function assertHttpsUrl(urlStr) {
+      const u = new URL(urlStr);
+      if (u.protocol !== 'https:') throw new Error('Dozwolone są wyłącznie szyfrowane połączenia HTTPS.');
+      return u.toString();
+    }
+
+    function sanitizeErrorText(msg) {
+      // Nigdy nie wypisuj klucza API w dziennikach ani komunikatach błędów!
+      let out = String(msg || 'Nieznany błąd');
+      const curKey = document.getElementById('geminiKey')?.value?.trim();
+      if (curKey && curKey.length >= 8) {
+        out = out.split(curKey).join('[UKRYTY_KLUCZ]');
+      }
+      out = out.replace(/AIza[0-9A-Za-z_\-]{15,}/g, '[UKRYTY_KLUCZ]');
+      out = out.replace(/([?&]key=)[^&\s]+/gi, '$1[UKRYTY_KLUCZ]');
+      return out;
+    }
+
+    // Lokalna warstwa szyfrowania AES-GCM 256-bit (w trybie przeglądarkowym) + DPAPI safeStorage (w .EXE)
+    async function getBrowserCryptoKey() {
+      let rawSeed = localStorage.getItem('sth_local_vault_seed');
+      if (!rawSeed) {
+        const buf = new Uint8Array(32);
+        crypto.getRandomValues(buf);
+        rawSeed = btoa(String.fromCharCode(...buf));
+        localStorage.setItem('sth_local_vault_seed', rawSeed);
+      }
+      const keyBytes = Uint8Array.from(atob(rawSeed), c => c.charCodeAt(0));
+      return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function persistGeminiKeySecurely(keyText) {
+      const clean = String(keyText || '').trim().slice(0, 256);
+      // Usuń ewentualne stare niezaszyfrowane klucze z poprzednich wersji!
+      ['sth_pro_v41_settings', 'sth_pro_v51_settings', 'sth_pro_v52_settings', 'sth_pro_v53_settings', 'sth_pro_v60_settings', 'sth_pro_v71_settings'].forEach(k => {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw && raw.includes('geminiKey')) {
+            const parsed = JSON.parse(raw);
+            delete parsed.geminiKey;
+            localStorage.setItem(k, JSON.stringify(parsed));
+          }
+        } catch (e) {}
+      });
+
+      if (isElectron && window.electronAPI.saveSecureKey) {
+        await window.electronAPI.saveSecureKey(clean);
+        localStorage.removeItem('sth_enc_gemini_key');
+        return;
+      }
+      if (!clean) {
+        localStorage.removeItem('sth_enc_gemini_key');
+        return;
+      }
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const ck = await getBrowserCryptoKey();
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ck, new TextEncoder().encode(clean));
+          const packed = JSON.stringify({
+            iv: btoa(String.fromCharCode(...iv)),
+            ct: btoa(String.fromCharCode(...new Uint8Array(enc)))
+          });
+          localStorage.setItem('sth_enc_gemini_key', packed);
+        } else {
+          sessionStorage.setItem('sth_session_gemini_key', clean);
+        }
+      } catch (e) {
+        sessionStorage.setItem('sth_session_gemini_key', clean);
+      }
+    }
+
+    async function loadGeminiKeySecurely() {
+      try {
+        if (isElectron && window.electronAPI.loadSecureKey) {
+          const k = await window.electronAPI.loadSecureKey();
+          if (k) return k;
+        }
+        const packed = localStorage.getItem('sth_enc_gemini_key');
+        if (packed && window.crypto && window.crypto.subtle) {
+          const obj = JSON.parse(packed);
+          const iv = Uint8Array.from(atob(obj.iv), c => c.charCodeAt(0));
+          const ct = Uint8Array.from(atob(obj.ct), c => c.charCodeAt(0));
+          const ck = await getBrowserCryptoKey();
+          const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, ck, ct);
+          return new TextDecoder().decode(dec);
+        }
+        const sess = sessionStorage.getItem('sth_session_gemini_key');
+        if (sess) return sess;
+      } catch (e) {}
+      return '';
+    }
+
+    async function clearSavedGeminiKey() {
+      document.getElementById('geminiKey').value = '';
+      await persistGeminiKeySecurely('');
+      onGeminiKeyInput();
+      document.getElementById('geminiStatusLine').textContent = '🔒 Klucz API został trwale usunięty z tego urządzenia.';
+      document.getElementById('geminiStatusLine').style.color = '#94a3b8';
+      log('🔒 Usunięto zapisany klucz Gemini API.', 'ok');
+    }
+    if (isElectron) {
+      document.getElementById('envBadge').textContent = 'Desktop .EXE (FFmpeg MP4)';
+      document.getElementById('envBadge').classList.add('live');
+      document.getElementById('btnOpenFolder').style.display = 'inline-block';
+    } else if (window.location.protocol.startsWith('http')) {
+      document.getElementById('envBadge').textContent = 'Localhost (Auto-MP4 + Update)';
+      document.getElementById('envBadge').classList.add('live');
+      document.getElementById('btnOpenFolder').style.display = 'inline-block';
+    }
+
+    const videoEl = document.getElementById('liveVideo');
+    const stageWrap = document.getElementById('stageWrap');
+    const roiBox = document.getElementById('roiBox');
+    const roiCanvas = document.getElementById('roiCanvas');
+    const roiCtx = roiCanvas.getContext('2d', { willReadFrequently: true });
+
+    let currentStream = null;
+    let simAnimId = null;
+    let previewTimer = null;
+    let isScanning = false;
+    let scanIntervalId = null;
+    let activeOcrJobs = 0;
+    let lastProcessedCaptureTime = 0;
+    const MAX_PARALLEL_TESSERACT = 3;
+    const MAX_LOG_ENTRIES = 250;
+
+    let tesseractScheduler = null;
+    let tesseractLoadingPromise = null;
+    let sharedAudioCtx = null;
+
+    // Multi-Model Gemini Pool + Dual-Lane Non-Blocking State (ZERO 429 & ZERO przycięć!)
+    let geminiPool = []; // [{ apiVersion, modelName, useZeroThinking, cooldownUntil, backoffSec, lastUsedAt }]
+    let geminiPoolForKey = '';
+    let geminiDiscoverPromise = null;
+    let blacklistedGeminiEndpoints = new Set();
+    let lastGeminiCallAt = 0;
+    let geminiBusy = false;
+    let lastGeminiFrameSig = '';
+
+    // Kolejka pobierania w trybie przeglądarkowym (żeby Chrome nie blokował kolejnych plików)
+    let downloadQueue = Promise.resolve();
+
+    // Domyślny ROI ustawiony pod GÓRNY granatowy pasek TVP2 (y=2.5%..9.0%)
+    let roi = { x: 0.00, y: 0.025, w: 1.00, h: 0.065 };
+
+    let phrases = [];
+    let trackedMessages = [];
+    let messageSeq = 0;
+    let captures = [];
+    let discardedBuffersCount = 0;
+    let scansCount = 0;
+    let scansPerSecTimer = null;
+
+    // 2-slotowy bufor Pre-Roll w tle (14–28s historii, zero przeciążenia enkodera MP4)
+    const NUM_SLOTS = 2;
+    let recSlots = Array.from({ length: NUM_SLOTS }, () => ({
+      recorder: null,
+      chunks: [],
+      startedAt: 0,
+      locked: false,
+      stopTimer: null
+    }));
+    let extraActiveRecorders = new Set();
+    let bufferRotateTimer = null;
+    let bufferStatusTimer = null;
+    let codecHealthTimer = null;
+    let mp4CandidateSkip = 0; // Kaskada kolejnych profili MP4 (AAC -> Opus -> MP4 -> WebM+FFmpeg)
+    let forcedWebmFallback = false;
+    let serverHasFfmpeg = false;
+    let activeRecorderProfile = { mimeType: '', ext: 'mp4', isNativeMp4H264: false, label: 'MP4' };
+
+    const COMMON_WORDS = new Set([
+      'pozdrawiam', 'pozdrowienia', 'pozdrawiamy', 'pozdrowionka', 'pozdrawiaja',
+      'szczesliwego', 'nowego', 'roku', 'wszystkiego', 'najlepszego', 'zycze', 'zyczymy',
+      'sylwestra', 'udanego', 'dla', 'calej', 'rodziny', 'rodzinki', 'zdrowia', 'szczescia',
+      'wszystkich', 'wszystkim', 'znajomych', 'przyjaciol', 'kochani', 'kocham', 'kochajmy',
+      'was', 'cie', 'sie', 'od', 'z', 'i', 'w', 'na', 'do', 'ze', 'a', 'o', 'u', 'nadchodzacym',
+      'mojej', 'mojego', 'moja', 'moj', 'serdecznie', 'goraco', 'buziaki',
+      '2026', '2027', 'tvp', 'tvp2', 'dwojka', 'sylwester'
+    ]);
+
+    const CONFUSABLE_PAIRS = new Set([
+      '0o','o0','1i','i1','1l','l1','il','li','5s','s5','8b','b8',
+      'do','od','cg','gc','uv','vu','nm','mn','ce','ec','rn','nr','ij','ji','tf','ft'
+    ]);
+
+    function log(msg, type = '') {
+      const box = document.getElementById('logBox');
+      const t = new Date().toLocaleTimeString('pl-PL');
+      const div = document.createElement('div');
+      div.className = 'log-entry ' + type;
+      div.textContent = `[${t}] ${sanitizeErrorText(msg)}`;
+      box.appendChild(div);
+      while (box.children.length > MAX_LOG_ENTRIES) {
+        box.removeChild(box.firstChild);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getLocalFileTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+    }
+
+    // ========= 100% MP4 KASKADA KODEKÓW (NATYWNY MP4 H.264 + OPUS/AAC ORAZ FFMPEG MP4) =========
+    function getSupportedMp4Candidates(hasAudio = true) {
+      if (!window.MediaRecorder) return [];
+      const list = hasAudio
+        ? [
+            { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', label: 'MP4 H.264 + AAC' },
+            { mimeType: 'video/mp4;codecs=avc1.42E01E,opus',     label: 'MP4 H.264 + Opus' },
+            { mimeType: 'video/mp4;codecs=avc1.4d402a,mp4a.40.2', label: 'MP4 H.264 Main' },
+            { mimeType: 'video/mp4;codecs=avc1,mp4a.40.2',       label: 'MP4 H.264 + AAC' },
+            { mimeType: 'video/mp4;codecs=avc1,opus',            label: 'MP4 H.264 + Opus' },
+            { mimeType: 'video/mp4;codecs=vp9,opus',             label: 'MP4 VP9 + Opus' },
+            { mimeType: 'video/mp4',                             label: 'MP4 Natywny' }
+          ]
+        : [
+            { mimeType: 'video/mp4;codecs=avc1.42E01E', label: 'MP4 H.264' },
+            { mimeType: 'video/mp4;codecs=avc1.4d402a', label: 'MP4 H.264 Main' },
+            { mimeType: 'video/mp4;codecs=avc1',        label: 'MP4 H.264' },
+            { mimeType: 'video/mp4;codecs=vp9',         label: 'MP4 VP9' },
+            { mimeType: 'video/mp4',                    label: 'MP4 Natywny' }
+          ];
+      return list.filter(item => {
+        try { return MediaRecorder.isTypeSupported(item.mimeType); } catch (e) { return false; }
+      });
+    }
+
+    function detectBestMp4Profile(hasAudio = true) {
+      if (!window.MediaRecorder) {
+        return { mimeType: '', ext: 'mp4', isNativeMp4H264: false, label: 'Brak MediaRecorder' };
+      }
+
+      if (!forcedWebmFallback) {
+        const mp4List = getSupportedMp4Candidates(hasAudio);
+        if (mp4CandidateSkip < mp4List.length) {
+          const pick = mp4List[mp4CandidateSkip];
+          return { mimeType: pick.mimeType, ext: 'mp4', isNativeMp4H264: true, label: pick.label };
+        }
+      }
+
+      const webmCandidates = hasAudio
+        ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+        : ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
+      const willConvertToMp4 = isElectron || serverHasFfmpeg;
+      for (const m of webmCandidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(m)) {
+            return {
+              mimeType: m,
+              ext: willConvertToMp4 ? 'mp4' : 'webm',
+              isNativeMp4H264: false,
+              label: willConvertToMp4 ? 'MP4 (FFmpeg H.264)' : 'WebM (zainstaluj FFmpeg/EXE dla MP4)'
+            };
+          }
+        } catch (e) {}
+      }
+      return { mimeType: '', ext: willConvertToMp4 ? 'mp4' : 'webm', isNativeMp4H264: false, label: 'MP4' };
+    }
+
+    function advanceMp4FallbackAndRestart(reasonText) {
+      const hasAudio = currentStream ? currentStream.getAudioTracks().length > 0 : false;
+      const mp4List = getSupportedMp4Candidates(hasAudio);
+      if (!forcedWebmFallback && mp4CandidateSkip + 1 < mp4List.length) {
+        mp4CandidateSkip++;
+        log(`🔄 Enkoder MP4 (${reasonText}) -> przełączam na kolejny profil MP4: ${mp4List[mp4CandidateSkip].label}...`, 'ok');
+        setTimeout(() => { if (currentStream) startPreRollBuffers(); }, 180);
+      } else if (!forcedWebmFallback) {
+        forcedWebmFallback = true;
+        log(`ℹ️ Przełączam na tryb zapasowy (${isElectron || serverHasFfmpeg ? 'WebM -> FFmpeg MP4' : 'WebM'})...`, 'ok');
+        setTimeout(() => { if (currentStream) startPreRollBuffers(); }, 180);
+      }
+    }
+
+    function updateCodecBadge() {
+      const hasAudio = currentStream ? currentStream.getAudioTracks().length > 0 : false;
+      activeRecorderProfile = detectBestMp4Profile(hasAudio);
+      const bps = Number(document.getElementById('qualitySelect').value) || 10000000;
+      const mbps = Math.round(bps / 1000000);
+      document.getElementById('codecBadge').textContent = `${activeRecorderProfile.label} • ${mbps} Mbps`;
+      document.getElementById('saveModeInfo').textContent = `${activeRecorderProfile.label} (${mbps} Mbps)`;
+    }
+
+    // ========= PAMIĘĆ USTAWIEŃ I FRAZ (Z MIGRACJĄ KLUCZA Z POPRZEDNICH WERSJI) =========
+    async function loadSavedData() {
+      try {
+        const savedPhrases = JSON.parse(localStorage.getItem('sth_pro_phrases') || '[]');
+        // Domyślnie lista jest PUSTA — każdy użytkownik wpisuje własne teksty lub importuje plik .TXT!
+        phrases = Array.isArray(savedPhrases)
+          ? savedPhrases.filter(p => p && typeof p.text === 'string' && p.text.trim().length > 0).slice(0, MAX_TXT_LINES)
+          : [];
+
+        const rawV70 = localStorage.getItem('sth_pro_v72_settings');
+        const s = rawV70 ? JSON.parse(rawV70) : {};
+        if (s.engine && ['hybrid', 'tesseract', 'gemini'].includes(s.engine)) {
+          document.getElementById('engineSelect').value = s.engine;
+        } else {
+          document.getElementById('engineSelect').value = 'tesseract';
+        }
+        if (s.geminiModel) document.getElementById('geminiModelSelect').value = s.geminiModel;
+        if (s.geminiPacingSec) document.getElementById('geminiPacingSec').value = s.geminiPacingSec;
+        if (typeof s.polishBonus === 'boolean') document.getElementById('chkPolishBonus').checked = s.polishBonus;
+        if (typeof s.strictExcl === 'boolean') document.getElementById('chkStrictExcl').checked = s.strictExcl;
+        if (typeof s.autoGithubUpdate === 'boolean') document.getElementById('chkAutoGithubUpdate').checked = s.autoGithubUpdate;
+        if (s.boundaryMode) document.getElementById('boundaryMode').value = s.boundaryMode;
+        if (s.scanInterval) document.getElementById('scanInterval').value = s.scanInterval;
+        if (s.fuzzyThreshold) document.getElementById('fuzzyThreshold').value = s.fuzzyThreshold;
+        if (s.preRollSec) document.getElementById('preRollSec').value = s.preRollSec;
+        if (s.postRollSec) document.getElementById('postRollSec').value = s.postRollSec;
+        if (s.quality) document.getElementById('qualitySelect').value = s.quality;
+        if (s.cooldownSec) document.getElementById('cooldownSec').value = s.cooldownSec;
+        if (s.filterMode) document.getElementById('filterMode').value = s.filterMode;
+        if (s.stretchX) {
+          document.getElementById('stretchX').value = s.stretchX;
+          document.getElementById('stretchVal').textContent = Number(s.stretchX).toFixed(2) + 'x';
+        }
+        if (typeof s.threshOffset === 'number') {
+          document.getElementById('threshOffset').value = s.threshOffset;
+          document.getElementById('threshOffVal').textContent = s.threshOffset;
+        }
+        if (typeof s.autoLockBand === 'boolean') document.getElementById('chkAutoLockBand').checked = s.autoLockBand;
+        if (typeof s.goldLogo2 === 'boolean') document.getElementById('chkGoldLogo2').checked = s.goldLogo2;
+        if (typeof s.sharpen === 'boolean') document.getElementById('chkSharpen').checked = s.sharpen;
+        if (typeof s.sound === 'boolean') document.getElementById('chkSound').checked = s.sound;
+        if (typeof s.autoDownload === 'boolean') document.getElementById('chkAutoDownload').checked = s.autoDownload;
+      } catch (e) {}
+      const savedKey = await loadGeminiKeySecurely();
+      if (savedKey) {
+        document.getElementById('geminiKey').value = savedKey;
+      }
+      toggleApiField();
+      updateCodecBadge();
+      renderPhrases();
+    }
+
+    function saveSettings() {
+      const s = {
+        engine: document.getElementById('engineSelect').value,
+        strictExcl: document.getElementById('chkStrictExcl').checked,
+        autoGithubUpdate: document.getElementById('chkAutoGithubUpdate').checked,
+        geminiModel: document.getElementById('geminiModelSelect').value,
+        geminiPacingSec: Math.max(1.5, Math.min(15, Number(document.getElementById('geminiPacingSec').value) || 4.2)),
+        polishBonus: document.getElementById('chkPolishBonus').checked,
+        boundaryMode: document.getElementById('boundaryMode').value,
+        scanInterval: Math.max(150, Number(document.getElementById('scanInterval').value) || 250),
+        fuzzyThreshold: Math.max(68, Math.min(100, Number(document.getElementById('fuzzyThreshold').value) || 78)),
+        preRollSec: Math.max(3, Math.min(15, Number(document.getElementById('preRollSec').value) || 5)),
+        postRollSec: Math.max(5, Math.min(60, Number(document.getElementById('postRollSec').value) || 12)),
+        quality: document.getElementById('qualitySelect').value,
+        cooldownSec: Math.max(5, Number(document.getElementById('cooldownSec').value) || 30),
+        filterMode: document.getElementById('filterMode').value,
+        stretchX: Number(document.getElementById('stretchX').value) || 1.95,
+        threshOffset: Number(document.getElementById('threshOffset').value) || 0,
+        autoLockBand: document.getElementById('chkAutoLockBand').checked,
+        goldLogo2: document.getElementById('chkGoldLogo2').checked,
+        sharpen: document.getElementById('chkSharpen').checked,
+        sound: document.getElementById('chkSound').checked,
+        autoDownload: document.getElementById('chkAutoDownload').checked
+      };
+      localStorage.setItem('sth_pro_v72_settings', JSON.stringify(s));
+    }
+
+    function onGeminiKeyInput() {
+      geminiPool = [];
+      geminiPoolForKey = '';
+      geminiDiscoverPromise = null;
+      blacklistedGeminiEndpoints.clear();
+      lastGeminiCallAt = 0;
+      lastGeminiFrameSig = '';
+      persistGeminiKeySecurely(document.getElementById('geminiKey').value).catch(() => {});
+      saveSettings();
+    }
+
+    function onScanIntervalChange() {
+      saveSettings();
+      if (isScanning) {
+        clearInterval(scanIntervalId);
+        const intervalMs = Math.max(150, Number(document.getElementById('scanInterval').value) || 250);
+        scanIntervalId = setInterval(fireOcrFrame, intervalMs);
+        log(`Zmieniono częstotliwość skanowania na: co ${intervalMs} ms.`, 'ok');
+      }
+    }
+
+    function onQualityChange() {
+      saveSettings();
+      updateCodecBadge();
+      if (currentStream && !recSlots.some(s => s.locked)) {
+        startPreRollBuffers();
+      }
+    }
+
+    function onPreRollSettingChange() {
+      saveSettings();
+      if (currentStream && !recSlots.some(s => s.locked)) {
+        startPreRollBuffers();
+      }
+    }
+
+    function savePhrases() {
+      localStorage.setItem('sth_pro_phrases', JSON.stringify(phrases));
+    }
+
+    function toggleApiField() {
+      const engine = document.getElementById('engineSelect').value;
+      document.getElementById('geminiKeyWrap').style.display = (engine === 'gemini' || engine === 'hybrid') ? 'block' : 'none';
+      saveSettings();
+      refreshPreviewOnly();
+    }
+
+    // ========= NORMALIZACJA I LISTA FRAZ =========
+    function cleanPolishDisplayText(str) {
+      return String(str || '')
+        .replace(/[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9\s.,!?\-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeText(str) {
+      // 100% niezależne od wielkości liter (DUŻE = małe, również polskie ĄĆĘŁŃÓŚŹŻ = ąćęłńóśźż)!
+      return String(str || '')
+        .toLocaleLowerCase('pl-PL')
+        .replace(/[łŁ]/g, 'l')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/([a-z])0([a-z])/g, '$1o$2')
+        .replace(/([a-z])1([a-z])/g, '$1i$2')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function getUniqueWords(phraseText) {
+      const words = normalizeText(phraseText).split(' ').filter(Boolean);
+      return words.filter(w => w.length >= 3 && !COMMON_WORDS.has(w));
+    }
+
+    function addPhraseTextList(lines, sourceLabel = 'lista') {
+      const existingNorm = new Set(phrases.map(p => normalizeText(p.text)));
+      let added = 0;
+      let skipped = 0;
+      const safeLines = Array.isArray(lines) ? lines.slice(0, MAX_TXT_LINES) : [];
+      safeLines.forEach((raw, idx) => {
+        if (phrases.length >= MAX_TXT_LINES) { skipped++; return; }
+        const clean = String(raw || '')
+          .replace(/^\uFEFF/, '')
+          .replace(/[\x00-\x1F\x7F]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, MAX_PHRASE_LEN);
+        if (!clean || clean.length < 2) return;
+        const norm = normalizeText(clean);
+        if (!norm || existingNorm.has(norm)) { skipped++; return; }
+        existingNorm.add(norm);
+        phrases.push({ id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`, text: clean, lastHit: 0, hitCount: 0 });
+        added++;
+      });
+      savePhrases();
+      renderPhrases();
+      log(`📄 Zaimportowano (${sourceLabel}): dodano ${added} nowych fraz${skipped ? `, pominięto ${skipped} duplikatów` : ''}.`, 'ok');
+    }
+
+    function addPhrase() {
+      const inp = document.getElementById('phraseInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      addPhraseTextList([text], 'ręcznie');
+      inp.value = '';
+    }
+
+    function addSamplePhrases() {
+      addPhraseTextList([
+        'Pozdrowienia dla wszystkich widzów!'
+      ], 'przykładowa fraza testowa');
+    }
+
+    function handleTxtFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readTxtFile(file);
+      e.target.value = '';
+    }
+
+    function readTxtFile(file) {
+      if (!file) return;
+      const fname = String(file.name || '').toLowerCase();
+      if (!fname.endsWith('.txt')) {
+        log('❌ Odrzucono plik: dozwolone są wyłącznie pliki tekstowe (.txt)!', 'err');
+        return;
+      }
+      if (file.size > MAX_TXT_FILE_BYTES) {
+        log('❌ Odrzucono plik: maksymalny rozmiar pliku .txt to 2 MB.', 'err');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const content = String(ev.target.result || '');
+        if (content.includes('\uFFFD')) {
+          const r2 = new FileReader();
+          r2.onload = (ev2) => addPhraseTextList(String(ev2.target.result || '').split(/\r?\n/), `plik ${file.name} (Win-1250)`);
+          r2.onerror = () => log('Błąd odczytu pliku TXT (Win-1250).', 'err');
+          r2.readAsText(file, 'windows-1250');
+          return;
+        }
+        addPhraseTextList(content.split(/\r?\n/), `plik ${file.name}`);
+      };
+      reader.onerror = () => log('Błąd odczytu pliku TXT.', 'err');
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    const dropzone = document.getElementById('txtDropzone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.remove('dragover'); });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) readTxtFile(file);
+    });
+
+    function openBulkModal() { document.getElementById('bulkTextarea').value = ''; document.getElementById('bulkModal').classList.add('open'); }
+    function closeBulkModal() { document.getElementById('bulkModal').classList.remove('open'); }
+    function importFromBulkText() { addPhraseTextList(document.getElementById('bulkTextarea').value.split(/\r?\n/), 'wklejona lista'); closeBulkModal(); }
+
+    function exportTxt() {
+      if (phrases.length === 0) return;
+      const blob = new Blob([phrases.map(p => p.text).join('\r\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      triggerBrowserDownload(url, 'moje_pozdrowienia_tvp2.txt');
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    function clearAllPhrases() {
+      if (phrases.length === 0) return;
+      if (!confirm('Usunąć wszystkie frazy z listy?')) return;
+      phrases = [];
+      savePhrases();
+      renderPhrases();
+      log('Wyczyszczono listę fraz.');
+    }
+
+    function removePhrase(id) {
+      phrases = phrases.filter(p => p.id !== id);
+      savePhrases();
+      renderPhrases();
+    }
+
+    function renderPhrases() {
+      document.getElementById('phrasesCount').textContent = phrases.length;
+      const list = document.getElementById('phraseList');
+      if (phrases.length === 0) {
+        list.innerHTML = '<div style="color:var(--muted);font-size:0.82rem">Lista pusta. Zaimportuj plik .TXT powyżej lub wpisz treść swojego SMS-a.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      phrases.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'phrase-item' + (p.hitCount > 0 ? ' matched' : '');
+        const uniq = getUniqueWords(p.text);
+        const statusTxt = p.hitCount > 0
+          ? `✅ ZŁAPANO ${p.hitCount}x (${new Date(p.lastHit).toLocaleTimeString('pl-PL')})`
+          : '🔍 Szuka od [2] do [2]';
+
+        const wrap = document.createElement('div');
+        const txtDiv = document.createElement('div');
+        txtDiv.className = 'phrase-text';
+        txtDiv.textContent = p.text;
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'phrase-meta';
+        const exclCount = (p.text.match(/!/g) || []).length;
+        const exclInfo = exclCount > 0 ? ` • Wykrzykniki (!): ${exclCount}` : '';
+        metaDiv.appendChild(document.createTextNode(`${statusTxt}${exclInfo} • `));
+        if (uniq.length > 0) {
+          metaDiv.appendChild(document.createTextNode('Słowa kluczowe: '));
+          const kwSpan = document.createElement('span');
+          kwSpan.className = 'kw-tag';
+          kwSpan.textContent = uniq.join(', ');
+          metaDiv.appendChild(kwSpan);
+        } else {
+          const warnSpan = document.createElement('span');
+          warnSpan.className = 'kw-warn';
+          warnSpan.textContent = '⚠️ Dopisz unikalne słowo (imię/miasto)';
+          metaDiv.appendChild(warnSpan);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'small danger';
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => removePhrase(p.id);
+
+        wrap.appendChild(txtDiv);
+        wrap.appendChild(metaDiv);
+        div.appendChild(wrap);
+        div.appendChild(delBtn);
+        list.appendChild(div);
+      });
+    }
+
+    // ========= PRZECHWYTYWANIE EKRANU (Z FALLBACKIEM BEZ AUDIO) + SYMULATOR 1:1 TVP2 =========
+    async function requestDisplayStreamSafe(videoConstraints, isElectronMode) {
+      if (isElectronMode) {
+        try {
+          return await navigator.mediaDevices.getDisplayMedia({ video: videoConstraints, audio: true });
+        } catch (e) {
+          return await navigator.mediaDevices.getDisplayMedia({ video: videoConstraints, audio: false });
+        }
+      }
+      try {
+        return await navigator.mediaDevices.getDisplayMedia({
+          video: videoConstraints,
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          preferCurrentTab: false,
+          monitorTypeSurfaces: 'include',
+          systemAudio: 'include'
+        });
+      } catch (e1) {
+        try {
+          return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: true });
+        } catch (e2) {
+          return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false });
+        }
+      }
+    }
+
+    async function attachStream(stream, sourceLabel) {
+      stopSource();
+      forcedWebmFallback = false;
+      mp4CandidateSkip = 0;
+      currentStream = stream;
+      videoEl.srcObject = stream;
+      await videoEl.play().catch(() => {});
+
+      document.getElementById('placeholderMsg').style.display = 'none';
+      roiBox.style.display = 'block';
+      document.getElementById('btnStartScan').disabled = false;
+      document.getElementById('btnTestOcr').disabled = false;
+      document.getElementById('btnAutoDetect').disabled = false;
+      document.getElementById('btnManualRec').disabled = false;
+
+      const updateRes = () => {
+        if (videoEl.videoWidth) {
+          const track = stream.getVideoTracks()[0];
+          const fps = Math.round(track?.getSettings?.().frameRate || 30);
+          const hasAudio = stream.getAudioTracks().length > 0;
+          document.getElementById('resInfo').textContent =
+            `${sourceLabel} (${videoEl.videoWidth}x${videoEl.videoHeight} @ ${fps} FPS${hasAudio ? ' + Audio' : ''})`;
+          updateRoiVisual();
+          refreshPreviewOnly();
+        }
+      };
+      videoEl.onloadedmetadata = updateRes;
+      setTimeout(updateRes, 250);
+
+      stream.getVideoTracks().forEach(track => {
+        track.onended = () => {
+          log('Strumień ekranu został zakończony.', 'err');
+          stopSource();
+        };
+      });
+
+      // Płynny podgląd paska 12 FPS (~85 ms) NIEZALEŻNIE od skanowania (NIGDY nie staje w miejscu!)
+      previewTimer = setInterval(() => {
+        if (currentStream && videoEl.videoWidth) refreshPreviewOnly();
+      }, 85);
+
+      startPreRollBuffers();
+      log(`Podłączono: ${sourceLabel}. Sprawdź wyostrzone czarne litery i niebieskie [2] na podglądzie, a potem kliknij START!`, 'ok');
+    }
+
+    async function startFullScreenCapture(autoPrimary = true) {
+      try {
+        const isUltra = Number(document.getElementById('qualitySelect').value) >= 16000000;
+        const videoConstraints = {
+          displaySurface: autoPrimary ? 'monitor' : 'window',
+          frameRate: { ideal: isUltra ? 60 : 30, max: isUltra ? 60 : 30 },
+          width: { ideal: 1920, max: 3840 },
+          height: { ideal: 1080, max: 2160 }
+        };
+
+        if (isElectron) {
+          if (autoPrimary) {
+            await window.electronAPI.setSelectedSource('__PRIMARY_SCREEN__');
+            const stream = await requestDisplayStreamSafe(videoConstraints, true);
+            await attachStream(stream, 'CAŁY EKRAN (Główny monitor)');
+            return;
+          }
+
+          const sources = await window.electronAPI.getDesktopSources();
+          sources.sort((a, b) => (b.isScreen ? 1 : 0) - (a.isScreen ? 1 : 0));
+
+          const grid = document.getElementById('sourcesGrid');
+          grid.innerHTML = '';
+          sources.forEach(src => {
+            const card = document.createElement('div');
+            card.className = 'source-card' + (src.isScreen ? ' screen-item' : '');
+            const thumbImg = document.createElement('img');
+            if (typeof src.thumbnail === 'string' && src.thumbnail.startsWith('data:image/')) {
+              thumbImg.src = src.thumbnail;
+            }
+            const snameDiv = document.createElement('div');
+            snameDiv.className = 'sname';
+            snameDiv.textContent = (src.isScreen ? '🖥️ CAŁY EKRAN: ' : '🪟 ') + src.name;
+            card.appendChild(thumbImg);
+            card.appendChild(snameDiv);
+            card.onclick = async () => {
+              closeSourceModal();
+              try {
+                await window.electronAPI.setSelectedSource(src.id);
+                const stream = await requestDisplayStreamSafe(videoConstraints, true);
+                await attachStream(stream, (src.isScreen ? 'CAŁY EKRAN: ' : 'Okno: ') + src.name);
+              } catch (err) {
+                log('Błąd przechwytywania źródła: ' + err.message, 'err');
+              }
+            };
+            grid.appendChild(card);
+          });
+          document.getElementById('sourceModal').classList.add('open');
+          return;
+        }
+
+        const stream = await requestDisplayStreamSafe(videoConstraints, false);
+        await attachStream(stream, autoPrimary ? 'CAŁY EKRAN (TVP VOD)' : 'Monitor / Okno (TVP VOD)');
+      } catch (err) {
+        log('Anulowano lub błąd przechwytywania ekranu: ' + err.message, 'err');
+      }
+    }
+
+    function closeSourceModal() {
+      document.getElementById('sourceModal').classList.remove('open');
+    }
+
+    async function startSimulator() {
+      stopSource();
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      let scrollX = canvas.width;
+      let t = 0;
+
+      function getTickerItems() {
+        const userList = phrases.slice(0, 10).map(p => p.text.toLocaleUpperCase('pl-PL'));
+        const firstUser = userList[0] || 'POZDROWIENIA DLA WSZYSTKICH WIDZÓW!';
+        return [
+          'SZCZĘŚLIWEGO NOWEGO ROKU!',
+          `CUDZY WPIS Z KAWAŁKIEM ${firstUser} NA KOŃCU`,
+          ...(userList.length ? userList : [firstUser]),
+          'UDANEJ ZABAWY SYLWESTROWEJ DLA CAŁEJ POLSKI!'
+        ];
+      }
+
+      function drawSim() {
+        t += 0.025;
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#070b18');
+        grad.addColorStop(0.5, '#1b1c3e');
+        grad.addColorStop(1, '#1a0c08');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          const cx = (canvas.width / 6) * i + Math.sin(t + i) * 70 + 100;
+          const cy = 320 + Math.cos(t * 0.8 + i) * 60;
+          ctx.fillStyle = `hsla(${205 + i * 18}, 90%, 55%, 0.18)`;
+          ctx.arc(cx, cy, 140, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const barY = 25, barH = 30;
+        const barGrad = ctx.createLinearGradient(0, barY, canvas.width, barY);
+        barGrad.addColorStop(0, '#2a226c');
+        barGrad.addColorStop(0.5, '#3b2478');
+        barGrad.addColorStop(1, '#261f62');
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(0, barY, canvas.width, barH);
+        ctx.fillStyle = '#c88d58';
+        ctx.fillRect(0, barY - 2, canvas.width, 2);
+        ctx.fillRect(0, barY + barH, canvas.width, 2);
+
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(78, 63, 28, 28);
+        ctx.fillStyle = '#111';
+        ctx.font = 'bold 19px Segoe UI';
+        ctx.fillText('12', 82, 84);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = 'bold 26px Segoe UI';
+        ctx.fillText('TVP 2 HD', canvas.width - 210, 86);
+        ctx.font = 'bold 13px Segoe UI';
+        ctx.fillText('NA ŻYWO', canvas.width - 210, 104);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = 'bold 34px Segoe UI';
+        ctx.fillText('SYMULATOR 1:1 TVP2 (GÓRNY PASEK + ZŁOTE LOGO „2”)', 160, 360);
+
+        const items = getTickerItems();
+        ctx.font = 'bold 19px "Arial Narrow", Arial, sans-serif';
+
+        const logoSlotW = 68;
+        let loopW = 0;
+        const widths = items.map(txt => {
+          const w = ctx.measureText(txt).width;
+          loopW += logoSlotW + w;
+          return w;
+        });
+
+        for (let copy = 0; copy < 2; copy++) {
+          let cursor = scrollX + copy * loopW;
+          items.forEach((txt, idx) => {
+            if (cursor + logoSlotW + widths[idx] > -100 && cursor < canvas.width + 100) {
+              ctx.save();
+              ctx.font = 'bold 23px Georgia, serif';
+              ctx.fillStyle = '#e69b41';
+              ctx.fillText('2', cursor + 26, barY + 23);
+              ctx.restore();
+
+              ctx.fillStyle = '#eef2ff';
+              ctx.fillText(txt, cursor + logoSlotW, barY + 22);
+            }
+            cursor += logoSlotW + widths[idx];
+          });
+        }
+
+        scrollX -= 2.5;
+        if (scrollX < -loopW) scrollX += loopW;
+        simAnimId = requestAnimationFrame(drawSim);
+      }
+
+      drawSim();
+      const stream = canvas.captureStream(30);
+      roi = { x: 0.00, y: 0.025, w: 1.00, h: 0.065 };
+      await attachStream(stream, 'Symulator TVP2 1:1');
+      updateRoiVisual();
+    }
+
+    function stopSource() {
+      if (isScanning) toggleScanning();
+      if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+      stopPreRollBuffers();
+      if (simAnimId) { cancelAnimationFrame(simAnimId); simAnimId = null; }
+      if (currentStream) {
+        currentStream.getTracks().forEach(tr => { tr.onended = null; tr.stop(); });
+        currentStream = null;
+      }
+      videoEl.srcObject = null;
+      document.getElementById('placeholderMsg').style.display = 'flex';
+      roiBox.style.display = 'none';
+      document.getElementById('btnStartScan').disabled = true;
+      document.getElementById('btnTestOcr').disabled = true;
+      document.getElementById('btnAutoDetect').disabled = true;
+      document.getElementById('btnManualRec').disabled = true;
+      document.getElementById('resInfo').textContent = 'Brak sygnału';
+      document.getElementById('verifyBanner').classList.remove('show');
+    }
+
+    // ========= RAMKA ROI =========
+    function getVideoDisplayRect() {
+      const wrapRect = stageWrap.getBoundingClientRect();
+      const vw = videoEl.videoWidth || 16;
+      const vh = videoEl.videoHeight || 9;
+      if (!wrapRect.width || !wrapRect.height) return { renderW: 0, renderH: 0, offsetX: 0, offsetY: 0 };
+      const videoAspect = vw / vh;
+      const wrapAspect = wrapRect.width / wrapRect.height;
+      let renderW, renderH, offsetX, offsetY;
+      if (videoAspect > wrapAspect) {
+        renderW = wrapRect.width; renderH = wrapRect.width / videoAspect;
+        offsetX = 0; offsetY = (wrapRect.height - renderH) / 2;
+      } else {
+        renderH = wrapRect.height; renderW = wrapRect.height * videoAspect;
+        offsetX = (wrapRect.width - renderW) / 2; offsetY = 0;
+      }
+      return { renderW, renderH, offsetX, offsetY };
+    }
+
+    function updateRoiVisual() {
+      const { renderW, renderH, offsetX, offsetY } = getVideoDisplayRect();
+      if (!renderW || !renderH) return;
+      roiBox.style.left = (offsetX + roi.x * renderW) + 'px';
+      roiBox.style.top = (offsetY + roi.y * renderH) + 'px';
+      roiBox.style.width = (roi.w * renderW) + 'px';
+      roiBox.style.height = (roi.h * renderH) + 'px';
+    }
+
+    function setRoiTop() { roi = { x: 0.00, y: 0.025, w: 1.00, h: 0.065 }; updateRoiVisual(); refreshPreviewOnly(); }
+    function setRoiBottom() { roi = { x: 0.00, y: 0.85, w: 1.00, h: 0.08 }; updateRoiVisual(); refreshPreviewOnly(); }
+
+    window.addEventListener('resize', updateRoiVisual);
+
+    let dragMode = null;
+    let dragStart = { px: 0, py: 0, roi: null };
+    roiBox.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragMode = e.target.dataset.dir || 'move';
+      dragStart = { px: e.clientX, py: e.clientY, roi: { ...roi } };
+      try { roiBox.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    roiBox.addEventListener('pointermove', (e) => {
+      if (!dragMode) return;
+      const { renderW, renderH } = getVideoDisplayRect();
+      if (!renderW || !renderH) return;
+      const dx = (e.clientX - dragStart.px) / renderW;
+      const dy = (e.clientY - dragStart.py) / renderH;
+      let r = { ...dragStart.roi };
+      if (dragMode === 'move') {
+        r.x = Math.max(0, Math.min(1 - r.w, r.x + dx));
+        r.y = Math.max(0, Math.min(1 - r.h, r.y + dy));
+      } else {
+        if (dragMode.includes('e')) r.w = Math.max(0.08, Math.min(1 - r.x, r.w + dx));
+        if (dragMode.includes('s')) r.h = Math.max(0.025, Math.min(1 - r.y, r.h + dy));
+        if (dragMode.includes('w')) { const nx = Math.max(0, Math.min(r.x + r.w - 0.08, r.x + dx)); r.w += (r.x - nx); r.x = nx; }
+        if (dragMode.includes('n')) { const ny = Math.max(0, Math.min(r.y + r.h - 0.025, r.y + dy)); r.h += (r.y - ny); r.y = ny; }
+      }
+      roi = r;
+      updateRoiVisual();
+      refreshPreviewOnly();
+    });
+    roiBox.addEventListener('pointerup', () => { dragMode = null; });
+    roiBox.addEventListener('pointercancel', () => { dragMode = null; });
+
+    function autoDetectTicker() {
+      if (!videoEl.videoWidth || !videoEl.videoHeight) return;
+      const cw = 320, ch = 180;
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(videoEl, 0, 0, cw, ch);
+      const img = ctx.getImageData(0, 0, cw, ch).data;
+
+      const rowScores = new Float32Array(ch);
+      for (let y = 2; y < ch - 2; y++) {
+        if (y > ch * 0.22 && y < ch * 0.72) continue;
+        let edges = 0, navySum = 0;
+        for (let x = 8; x < cw - 8; x++) {
+          const i1 = (y * cw + x) * 4;
+          const i2 = (y * cw + x + 1) * 4;
+          const rg1 = 0.5 * img[i1] + 0.5 * img[i1 + 1];
+          const rg2 = 0.5 * img[i2] + 0.5 * img[i2 + 1];
+          if (Math.abs(rg1 - rg2) > 22) edges++;
+          navySum += (img[i1 + 2] - img[i1]);
+        }
+        const meanBR = navySum / (cw - 16);
+        rowScores[y] = meanBR > 12 ? edges * 2.0 : edges * 0.3;
+      }
+      const bandH = Math.round(ch * 0.06);
+      let bestY = Math.round(ch * 0.03), bestScore = -1;
+      for (let y = 2; y < ch - bandH; y++) {
+        if (y > ch * 0.20 && y < ch * 0.72) continue;
+        let sum = 0;
+        for (let k = 0; k < bandH; k++) sum += rowScores[y + k];
+        if (sum > bestScore) { bestScore = sum; bestY = y; }
+      }
+      const ny = Math.max(0, (bestY - 2) / ch);
+      roi = { x: 0.00, y: ny, w: 1.00, h: Math.min(1 - ny, Math.max(0.055, (bandH + 4) / ch)) };
+      updateRoiVisual();
+      refreshPreviewOnly();
+      log(`✨ Auto-wykryto pasek na wysokości Y=${Math.round(roi.y * 100)}%.`, 'ok');
+    }
+
+    // ========= KOMPENSACJA GRADIENTU TVP2 (WIERSZ PO WIERSZU) + WYOSTRZANIE 3x3 + POLSKIE ZNAKI =========
+    function applyChunkRgFilter(chunkCanvas, filterMode, threshOff, doSharpen) {
+      const w = chunkCanvas.width;
+      const h = chunkCanvas.height;
+      const ctx = chunkCanvas.getContext('2d', { willReadFrequently: true });
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const n = w * h;
+      const rawSc = new Float32Array(n);
+
+      for (let p = 0; p < n; p++) {
+        const i = p * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        if (filterMode === 'tvp2_navy') {
+          rawSc[p] = 0.50 * r + 0.48 * g + 0.02 * b;
+        } else {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+          rawSc[p] = lum - (sat > 0.30 && lum < 244 ? sat * 85 : 0);
+        }
+      }
+
+      let sc = rawSc;
+      if (doSharpen && w >= 6 && h >= 6) {
+        sc = new Float32Array(n);
+        for (let y = 0; y < h; y++) {
+          const ym = y > 0 ? y - 1 : 0;
+          const yp = y < h - 1 ? y + 1 : h - 1;
+          for (let x = 0; x < w; x++) {
+            const xm = x > 0 ? x - 1 : 0;
+            const xp = x < w - 1 ? x + 1 : w - 1;
+            const center = rawSc[y * w + x];
+            const blur = (
+              rawSc[ym * w + xm] + 2 * rawSc[ym * w + x] + rawSc[ym * w + xp] +
+              2 * rawSc[y * w + xm] + 4 * center + 2 * rawSc[y * w + xp] +
+              rawSc[yp * w + xm] + 2 * rawSc[yp * w + x] + rawSc[yp * w + xp]
+            ) * 0.0625;
+            const val = center + 0.75 * (center - blur);
+            sc[y * w + x] = val < 0 ? 0 : (val > 255 ? 255 : val);
+          }
+        }
+      }
+
+      // Globalna kontrola: odrzuć puste czarne marginesy bez tekstu
+      const gSamples = [];
+      const gStride = Math.max(1, Math.floor(n / 2000));
+      for (let p = 0; p < n; p += gStride) gSamples.push(sc[p]);
+      gSamples.sort((a, b) => a - b);
+      const globalBg = gSamples.length ? gSamples[Math.floor(gSamples.length * 0.35)] : 40;
+      const globalFg = gSamples.length ? gSamples[Math.floor(gSamples.length * 0.97)] : 185;
+      const globalDiff = globalFg - globalBg;
+
+      if (globalFg < 55 || globalDiff < 25) {
+        for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 255; }
+        ctx.putImageData(imgData, 0, 0);
+        return { hasText: false, bgP: globalBg, fgP: globalFg };
+      }
+
+      // NORMALIZACJA WIERSZ PO WIERSZU:
+      // Czcionka TVP2 jest jasnobiała u góry (246), a ciemnosrebrna u dołu (150) i na znakach Ą/Ę/Ż/Ó (85-115).
+      // Normalizując każdy wiersz osobno, dół liter i polskie ogonki stają się TAK SAMO CZARNE jak góra!
+      const shiftNorm = threshOff / 180; // przesunięcie progu przez użytkownika
+      const lowNorm = Math.max(0.10, Math.min(0.62, 0.29 + shiftNorm));
+      const highNorm = Math.min(0.90, lowNorm + 0.24);
+      const normSpan = Math.max(0.05, highNorm - lowNorm);
+      const minRowDiff = Math.max(20, globalDiff * 0.16);
+      const floorDenom = Math.max(28, globalDiff * 0.36);
+      // Gęste próbkowanie (co ~4-5px) + percentyl 99.4% gwarantuje, że kropki nad Ż, Ś, Ć, Ó i ogonki Ą, Ę NIGDY nie znikają!
+      const rowStep = Math.max(1, Math.floor(w / 420));
+
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w;
+        const rSamples = [];
+        for (let x = 0; x < w; x += rowStep) rSamples.push(sc[rowOff + x]);
+        rSamples.sort((a, b) => a - b);
+        const rBg = rSamples[Math.floor(rSamples.length * 0.28)];
+        const rFg = rSamples[Math.min(rSamples.length - 1, Math.floor(rSamples.length * 0.994))];
+        const rDiff = rFg - rBg;
+
+        if (rDiff < minRowDiff) {
+          for (let x = 0; x < w; x++) {
+            const i = (rowOff + x) * 4;
+            d[i] = d[i + 1] = d[i + 2] = 255;
+            d[i + 3] = 255;
+          }
+          continue;
+        }
+
+        const denom = Math.max(rDiff, floorDenom);
+        for (let x = 0; x < w; x++) {
+          const nv = (sc[rowOff + x] - rBg) / denom;
+          let out;
+          if (nv <= lowNorm) out = 255;
+          else if (nv >= highNorm) out = 0;
+          else out = Math.round(255 * (1 - (nv - lowNorm) / normSpan));
+          const i = (rowOff + x) * 4;
+          d[i] = d[i + 1] = d[i + 2] = out;
+          d[i + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return { hasText: true, bgP: globalBg, fgP: globalFg };
+    }
+
+    // ========= AUTO-LOCK PASKA + DETEKTOR 2D ZŁOTEGO „2” + NIEZALEŻNE POWIĘKSZANIE PER-WPIS =========
+    function captureAndSplitRoi() {
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (!vw || !vh) return null;
+
+      const sx = Math.max(0, Math.min(vw - 10, Math.floor(roi.x * vw)));
+      const sy = Math.max(0, Math.min(vh - 10, Math.floor(roi.y * vh)));
+      const sw = Math.max(10, Math.min(vw - sx, Math.floor(roi.w * vw)));
+      const sh = Math.max(10, Math.min(vh - sy, Math.floor(roi.h * vh)));
+
+      // 1. Natywny wycinek ROI (zero zniekształceń przed analizą!)
+      const rawC = document.createElement('canvas');
+      rawC.width = sw;
+      rawC.height = sh;
+      const rawCtx = rawC.getContext('2d', { willReadFrequently: true });
+      rawCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, sw, sh);
+      const rawData = rawCtx.getImageData(0, 0, sw, sh).data;
+
+      const filterMode = document.getElementById('filterMode').value;
+      const autoLock = document.getElementById('chkAutoLockBand').checked;
+      const useGoldLogo2 = document.getElementById('chkGoldLogo2').checked;
+      const doSharpen = document.getElementById('chkSharpen').checked;
+      const stretchX = Number(document.getElementById('stretchX').value) || 1.95;
+      const threshOff = Number(document.getElementById('threshOffset').value) || 0;
+      const engine = document.getElementById('engineSelect').value;
+
+      // 2. Adaptacyjny Auto-Lock granatowego pasa (obsługuje też MAŁE okna i mniejszą czcionkę 7-12px!)
+      let ty0 = 0, ty1 = sh - 1;
+      if (autoLock && filterMode === 'tvp2_navy' && sh >= 8) {
+        const dx = Math.max(1, Math.round(sw / 500));
+        const xStep = Math.max(1, Math.floor(sw / 360));
+        const xStart = Math.floor(sw * 0.04);
+        const xEnd = Math.floor(sw * 0.96) - dx;
+        const rowEdge = new Float32Array(sh);
+        const rowBR = new Float32Array(sh);
+
+        for (let y = 0; y < sh; y++) {
+          let edges = 0;
+          const brVals = [];
+          for (let x = xStart; x < xEnd; x += xStep) {
+            const i1 = (y * sw + x) * 4;
+            const i2 = (y * sw + x + dx) * 4;
+            const rg1 = 0.50 * rawData[i1] + 0.48 * rawData[i1 + 1] + 0.02 * rawData[i1 + 2];
+            const rg2 = 0.50 * rawData[i2] + 0.48 * rawData[i2 + 1] + 0.02 * rawData[i2 + 2];
+            if (Math.abs(rg1 - rg2) > 15) edges++;
+            brVals.push(rawData[i1 + 2] - rawData[i1]);
+          }
+          brVals.sort((a, b) => a - b);
+          const medBR = brVals.length ? brVals[Math.floor(brVals.length / 2)] : 0;
+          rowBR[y] = medBR;
+          rowEdge[y] = medBR > 6 ? edges : 0;
+        }
+
+        let peakY = Math.floor(sh / 2), peakVal = 0;
+        for (let y = 0; y < sh; y++) {
+          if (rowEdge[y] > peakVal) { peakVal = rowEdge[y]; peakY = y; }
+        }
+
+        if (peakVal >= 5) {
+          ty0 = peakY;
+          while (ty0 > 0 && rowBR[ty0 - 1] > 14) ty0--;
+          ty1 = peakY;
+          while (ty1 < sh - 1 && rowBR[ty1 + 1] > 14) ty1++;
+        }
+      }
+
+      const textHOrig = Math.max(6, ty1 - ty0 + 1);
+      const isSmallFont = textHOrig <= 12;
+
+      // 3. Adaptacyjny Detektor 2D złotego logo „2” (działa od małej czcionki 7px aż po 4K!)
+      const logosOrig = [];
+      if (useGoldLogo2) {
+        const rbThr = isSmallFont ? 14 : 20;
+        const rgThr = isSmallFont ? 4 : 6;
+        const rMin = isSmallFont ? 58 : 65;
+        const goldMask = new Uint8Array(sw * textHOrig);
+        const colGoldCnt = new Uint16Array(sw);
+        for (let y = 0; y < textHOrig; y++) {
+          const srcY = ty0 + y;
+          for (let x = 0; x < sw; x++) {
+            const idx = (srcY * sw + x) * 4;
+            const r = rawData[idx], g = rawData[idx + 1], b = rawData[idx + 2];
+            if ((r - b >= rbThr) && (r > g + rgThr) && (g >= b - 8) && (r >= rMin)) {
+              goldMask[y * sw + x] = 1;
+              colGoldCnt[x]++;
+            }
+          }
+        }
+
+        const minColPx = Math.max(isSmallFont ? 1 : 2, Math.floor(textHOrig * 0.14));
+        const bridge = Math.max(2, Math.floor(textHOrig * 0.25));
+        const rawBlobs = [];
+        let x = 0;
+        while (x < sw) {
+          if (colGoldCnt[x] >= minColPx) {
+            const s = x;
+            let last = x;
+            while (x < sw && (x - last <= bridge)) {
+              if (colGoldCnt[x] >= minColPx) last = x;
+              x++;
+            }
+            const bw = last - s + 1;
+            let minRow = textHOrig, maxRow = -1, totalPx = 0;
+            for (let yy = 0; yy < textHOrig; yy++) {
+              for (let xx = s; xx <= last; xx++) {
+                if (goldMask[yy * sw + xx]) {
+                  if (yy < minRow) minRow = yy;
+                  if (yy > maxRow) maxRow = yy;
+                  totalPx++;
+                }
+              }
+            }
+            const vSpan = maxRow >= minRow ? (maxRow - minRow + 1) : 0;
+            const minTotalPx = Math.max(isSmallFont ? 4 : 6, Math.floor(bw * vSpan * 0.16));
+            if (
+              bw >= textHOrig * 0.22 && bw <= textHOrig * 1.50 &&
+              vSpan >= textHOrig * 0.42 &&
+              totalPx >= minTotalPx
+            ) {
+              rawBlobs.push({ x0: s, x1: last, mid: Math.round((s + last) / 2), totalPx });
+            }
+          } else {
+            x++;
+          }
+        }
+
+        const minDist = Math.max(24, Math.floor(textHOrig * 5.8));
+        for (const bItem of rawBlobs) {
+          if (logosOrig.length > 0 && (bItem.mid - logosOrig[logosOrig.length - 1].mid < minDist)) {
+            if (bItem.totalPx > logosOrig[logosOrig.length - 1].totalPx) logosOrig[logosOrig.length - 1] = bItem;
+          } else {
+            logosOrig.push(bItem);
+          }
+        }
+      }
+
+      // 4. Wyznacz natywne przedziały między złotymi logo [2]
+      const logoPadOrig = Math.max(3, Math.floor(textHOrig * 0.25));
+      const minChunkOrigW = Math.max(16, Math.floor(textHOrig * 1.2));
+      const nativeRanges = [];
+      let curX = 0;
+      let prevSep = false;
+      for (const l of logosOrig) {
+        const endX = Math.max(curX, l.x0 - logoPadOrig);
+        if (endX - curX >= minChunkOrigW) {
+          nativeRanges.push({ x0: curX, x1: endX, hasLeftSep: prevSep, hasRightSep: true });
+        }
+        curX = Math.min(sw, l.x1 + logoPadOrig + 1);
+        prevSep = true;
+      }
+      if (sw - curX >= minChunkOrigW) {
+        nativeRanges.push({ x0: curX, x1: sw, hasLeftSep: prevSep, hasRightSep: false });
+      }
+      if (nativeRanges.length === 0) {
+        nativeRanges.push({ x0: 0, x1: sw, hasLeftSep: false, hasRightSep: false });
+      }
+
+      // 5. POWIĘKSZ I WYOSTRZ KAŻDY WPIS OSOBNO (PROPORCJONALNIE — TRUE stretchX = 1.95x NA KAŻDEJ ROZDZIELCZOŚCI!)
+      const targetChunkH = isSmallFont ? 48 : 44;
+      const baseScaleY = Math.max(1.2, Math.min(5.5, targetChunkH / textHOrig));
+      const baseScaleX = baseScaleY * stretchX;
+      const pad = 18;
+      const chunks = [];
+      const previewParts = [];
+
+      for (const nr of nativeRanges) {
+        const wOrig = nr.x1 - nr.x0;
+        let scY = baseScaleY;
+        let scX = baseScaleX;
+        const rawW = wOrig * scX;
+        if (rawW > 2800) {
+          const shrink = 2800 / rawW;
+          scX *= shrink;
+          scY *= shrink;
+        }
+        const cW = Math.max(24, Math.round(wOrig * scX));
+        const cH = Math.max(22, Math.round(textHOrig * scY));
+
+        const innerC = document.createElement('canvas');
+        innerC.width = cW;
+        innerC.height = cH;
+        const iCtx = innerC.getContext('2d', { willReadFrequently: true });
+        iCtx.imageSmoothingEnabled = true;
+        iCtx.imageSmoothingQuality = 'high';
+        iCtx.drawImage(rawC, nr.x0, ty0, wOrig, textHOrig, 0, 0, cW, cH);
+
+        let hasText = true;
+        if (filterMode !== 'none') {
+          const resF = applyChunkRgFilter(innerC, filterMode, threshOff, doSharpen);
+          hasText = resF.hasText;
+        }
+
+        previewParts.push({ canvas: innerC, x0: nr.x0, x1: nr.x1, hasText });
+
+        if (hasText) {
+          const paddedC = document.createElement('canvas');
+          paddedC.width = cW + pad * 2;
+          paddedC.height = cH + pad * 2;
+          const pCtx = paddedC.getContext('2d');
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(0, 0, paddedC.width, paddedC.height);
+          pCtx.drawImage(innerC, pad, pad);
+          chunks.push({
+            canvas: paddedC,
+            hasLeftSep: nr.hasLeftSep,
+            hasRightSep: nr.hasRightSep,
+            x0Frac: nr.x0 / sw,
+            x1Frac: nr.x1 / sw,
+            centerFrac: ((nr.x0 + nr.x1) / 2) / sw
+          });
+        }
+      }
+
+      // 6. Lekki, krystalicznie ostry wycinek dla Gemini Vision (max 1100px szer. = 3x szybsza odpowiedź!)
+      const gemScale = Math.min(isSmallFont ? 3.2 : 1.9, Math.max(1.0, 40 / textHOrig), 1150 / sw);
+      const colorC = document.createElement('canvas');
+      colorC.width = Math.max(40, Math.round(sw * gemScale));
+      colorC.height = Math.max(18, Math.round(textHOrig * gemScale));
+      const colCtx = colorC.getContext('2d');
+      colCtx.imageSmoothingEnabled = true;
+      colCtx.imageSmoothingQuality = 'high';
+      colCtx.drawImage(rawC, 0, ty0, sw, textHOrig, 0, 0, colorC.width, colorC.height);
+
+      // 7. Podgląd w UI złożony dokładnie z tych wyostrzonych wycinków + niebieskie znaczniki [2]
+      const prevH = 54;
+      const prevScale = Math.min(prevH / textHOrig, 1400 / sw);
+      const prevW = Math.max(60, Math.round(sw * prevScale));
+      const prevOutH = Math.max(24, Math.round(textHOrig * prevScale));
+      const pPad = 8;
+      if (roiCanvas.width !== prevW + pPad * 2 || roiCanvas.height !== prevOutH + pPad * 2) {
+        roiCanvas.width = prevW + pPad * 2;
+        roiCanvas.height = prevOutH + pPad * 2;
+      }
+      roiCtx.fillStyle = '#ffffff';
+      roiCtx.fillRect(0, 0, roiCanvas.width, roiCanvas.height);
+
+      if (engine === 'gemini' && filterMode === 'none') {
+        roiCtx.drawImage(colorC, 0, 0, colorC.width, colorC.height, pPad, pPad, prevW, prevOutH);
+      } else {
+        for (const pp of previewParts) {
+          const dx = pPad + Math.round(pp.x0 * prevScale);
+          const dw = Math.max(2, Math.round((pp.x1 - pp.x0) * prevScale));
+          roiCtx.drawImage(pp.canvas, 0, 0, pp.canvas.width, pp.canvas.height, dx, pPad, dw, prevOutH);
+        }
+      }
+
+      if (logosOrig.length > 0) {
+        roiCtx.save();
+        logosOrig.forEach(l => {
+          const dx = pPad + Math.round(l.mid * prevScale);
+          roiCtx.strokeStyle = '#06b6d4';
+          roiCtx.lineWidth = 3;
+          roiCtx.setLineDash([5, 4]);
+          roiCtx.beginPath();
+          roiCtx.moveTo(dx, 0);
+          roiCtx.lineTo(dx, roiCanvas.height);
+          roiCtx.stroke();
+          roiCtx.setLineDash([]);
+          roiCtx.fillStyle = '#d97706';
+          roiCtx.fillRect(dx - 12, 2, 24, 18);
+          roiCtx.fillStyle = '#ffffff';
+          roiCtx.font = 'bold 13px Segoe UI';
+          roiCtx.fillText('2', dx - 4, 15);
+        });
+        roiCtx.restore();
+      }
+      document.getElementById('sepCountInfo').textContent = `Wykryte złote logo [2]: ${logosOrig.length}`;
+
+      // Szybki podpis wizualny klatki (pomija duplikaty / reklamy, oszczędzając limit Gemini!)
+      let sigStr = String(logosOrig.length) + ':';
+      const sigRowY = Math.floor(ty0 + textHOrig * 0.5);
+      for (let k = 1; k <= 16; k++) {
+        const sxp = Math.min(sw - 1, Math.floor((sw * k) / 17));
+        const idx = (sigRowY * sw + sxp) * 4;
+        sigStr += Math.floor((rawData[idx] + rawData[idx + 1]) / 32).toString(16);
+      }
+      const rangesFrac = nativeRanges.map(nr => ({
+        x0: nr.x0 / sw,
+        x1: nr.x1 / sw,
+        center: ((nr.x0 + nr.x1) / 2) / sw,
+        hasLeftSep: nr.hasLeftSep,
+        hasRightSep: nr.hasRightSep
+      }));
+      return { colorCanvas: colorC, chunks, logoCount: logosOrig.length, rangesFrac, frameSig: sigStr };
+    }
+
+    function refreshPreviewOnly() {
+      if (currentStream && videoEl.videoWidth) {
+        captureAndSplitRoi();
+      }
+    }
+
+    // ========= SZYBKI, NIEZAWIESZAJĄCY SIĘ GEMINI API (TIMEOUT 5s + FAST-PATH + ZERO 404) =========
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5500) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error(`Przekroczono czas odpowiedzi (${Math.round(timeoutMs / 1000)}s)`);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function makeTinyTestJpegBase64() {
+      const c = document.createElement('canvas');
+      c.width = 48; c.height = 24;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e2060'; ctx.fillRect(0, 0, 48, 24);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px Arial'; ctx.fillText('OK', 10, 17);
+      return c.toDataURL('image/jpeg', 0.7).split(',')[1];
+    }
+
+    function buildGeminiPayload(promptText, base64Jpeg, useZeroThinking) {
+      const generationConfig = {
+        temperature: 0,
+        maxOutputTokens: 180
+      };
+      if (useZeroThinking) {
+        // KLUCZOWE: wyłącza domyślny tryb "thinking" w gemini-2.5-flash / gemini-flash-latest!
+        // Skraca czas odpowiedzi z 7+ sekund (timeout) do ~400-800 ms!
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+      return {
+        contents: [{
+          parts: [
+            { text: promptText },
+            { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+          ]
+        }],
+        generationConfig
+      };
+    }
+
+    async function probeGeminiEndpoint(apiKey, apiVersion, modelName, testB64) {
+      const cleanName = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
+      const url = assertHttpsUrl(`https://generativelanguage.googleapis.com/${apiVersion}/${cleanName}:generateContent`);
+
+      for (const useZeroThinking of [true, false]) {
+        const t0 = performance.now();
+        try {
+          const resp = await fetchWithTimeout(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify(buildGeminiPayload('Odczytaj 2 litery z obrazka.', testB64, useZeroThinking))
+          }, 7000);
+          if (resp.ok) {
+            return {
+              ok: true,
+              apiVersion,
+              modelName: cleanName,
+              useZeroThinking,
+              latencyMs: Math.round(performance.now() - t0)
+            };
+          }
+          let errMsg = `HTTP ${resp.status}`;
+          try { const j = await resp.json(); if (j?.error?.message) errMsg += `: ${j.error.message}`; } catch (e) {}
+          if (resp.status === 400 && useZeroThinking) continue;
+          return { ok: false, status: resp.status, errMsg };
+        } catch (err) {
+          if (useZeroThinking) continue;
+          return { ok: false, status: 0, errMsg: err.message };
+        }
+      }
+      return { ok: false, status: 0, errMsg: 'Nie udało się połączyć' };
+    }
+
+    function parseRetryAfterSec(resp, errBodyText) {
+      try {
+        const hdr = resp?.headers?.get?.('Retry-After');
+        if (hdr && !Number.isNaN(Number(hdr))) return Math.max(15, Math.min(90, Math.ceil(Number(hdr))));
+      } catch (e) {}
+      const m = String(errBodyText || '').match(/retry\s*(?:in|after)\s*([0-9]+(?:\.[0-9]+)?)\s*s/i);
+      if (m) return Math.max(15, Math.min(90, Math.ceil(Number(m[1])) + 2));
+      return null;
+    }
+
+    async function ensureGeminiPool(apiKey) {
+      const manualModel = document.getElementById('geminiModelSelect').value;
+      const cacheKey = `${apiKey}|${manualModel}`;
+      if (geminiPool.length > 0 && geminiPoolForKey === cacheKey) return geminiPool;
+      if (geminiDiscoverPromise) return geminiDiscoverPromise;
+
+      geminiDiscoverPromise = (async () => {
+        try {
+          const statusEl = document.getElementById('geminiStatusLine');
+          statusEl.textContent = '⏳ Wyszukuję pulę aktywnych modeli Gemini Flash (anty-429)...';
+          statusEl.style.color = '#7dd3fc';
+
+          const testB64 = makeTinyTestJpegBase64();
+          const candidates = [];
+          const seen = new Set();
+          const addCand = (ver, name) => {
+            const k = `${ver}|${name}`;
+            if (!seen.has(k) && !blacklistedGeminiEndpoints.has(k)) {
+              seen.add(k);
+              candidates.push({ apiVersion: ver, modelName: name });
+            }
+          };
+
+          if (manualModel && manualModel !== 'auto') {
+            addCand('v1beta', manualModel);
+            addCand('v1', manualModel);
+          } else {
+            // Priorytet: modele Lite o najwyższym limicie RPM na Free Tier, potem standardowe Flash (każdy ma osobny limit!)
+            addCand('v1beta', 'models/gemini-flash-lite-latest');
+            addCand('v1beta', 'models/gemini-2.0-flash-lite');
+            addCand('v1beta', 'models/gemini-2.0-flash');
+            addCand('v1beta', 'models/gemini-flash-latest');
+            addCand('v1beta', 'models/gemini-2.5-flash');
+          }
+
+          const working = [];
+          let lastError = 'Brak dostępnych modeli.';
+
+          for (const cand of candidates) {
+            const epKey = `${cand.apiVersion}|${cand.modelName}`;
+            const probe = await probeGeminiEndpoint(apiKey, cand.apiVersion, cand.modelName, testB64);
+            if (probe.ok) {
+              working.push({
+                apiVersion: cand.apiVersion,
+                modelName: cand.modelName,
+                useZeroThinking: !!probe.useZeroThinking,
+                cooldownUntil: 0,
+                backoffSec: 30,
+                minIntervalMs: cand.modelName.includes('lite') ? 4000 : 8500,
+                lastUsedAt: 0,
+                latencyMs: probe.latencyMs
+              });
+              // W trybie ręcznym wystarczy 1 model; w Auto zbieramy do 3 działających modeli do rotacji anty-429!
+              if (manualModel !== 'auto' || working.length >= 4) break;
+            } else {
+              lastError = `${cand.modelName.replace('models/', '')} -> ${probe.errMsg}`;
+              if (probe.status === 404 || probe.status === 400) blacklistedGeminiEndpoints.add(epKey);
+              else if (probe.status === 401 || probe.status === 403) throw new Error(`Nieprawidłowy klucz API (${probe.errMsg})`);
+              else if (probe.status === 429) {
+                // Model istnieje, ale chwilowo odpoczywa — dodaj go do puli z cooldownem 30s
+                working.push({
+                  apiVersion: cand.apiVersion,
+                  modelName: cand.modelName,
+                  useZeroThinking: true,
+                  cooldownUntil: Date.now() + 30000,
+                  backoffSec: 35,
+                  lastUsedAt: 0,
+                  latencyMs: 999
+                });
+              }
+            }
+          }
+
+          // Jeśli fast-path nie znalazł żadnego modelu -> sprawdź /v1beta/models
+          if (working.length === 0) {
+            const banned = ['embedding', 'tts', 'imagen', 'veo', 'lyria', 'aqa', 'audio', 'robotics', 'computer-use', 'live', 'bidi', 'image', 'nano', 'thinking', 'learnlm', 'gemma', 'exp'];
+            try {
+              const resp = await fetchWithTimeout(assertHttpsUrl('https://generativelanguage.googleapis.com/v1beta/models'), { headers: { 'x-goog-api-key': apiKey } }, 4500);
+              if (resp.ok) {
+                const data = await resp.json();
+                const list = (data.models || []).filter(m =>
+                  m.name && m.name.toLowerCase().includes('gemini') &&
+                  Array.isArray(m.supportedGenerationMethods) &&
+                  m.supportedGenerationMethods.includes('generateContent') &&
+                  !banned.some(b => m.name.toLowerCase().includes(b))
+                );
+                for (const m of list.slice(0, 5)) {
+                  const epKey = `v1beta|${m.name}`;
+                  if (seen.has(epKey) || blacklistedGeminiEndpoints.has(epKey)) continue;
+                  const probe = await probeGeminiEndpoint(apiKey, 'v1beta', m.name, testB64);
+                  if (probe.ok) {
+                    working.push({
+                      apiVersion: 'v1beta',
+                      modelName: m.name,
+                      useZeroThinking: !!probe.useZeroThinking,
+                      cooldownUntil: 0,
+                      backoffSec: 25,
+                      lastUsedAt: 0,
+                      latencyMs: probe.latencyMs
+                    });
+                    if (working.length >= 2) break;
+                  } else if (probe.status === 404 || probe.status === 400) {
+                    blacklistedGeminiEndpoints.add(epKey);
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+
+          if (working.length === 0) {
+            throw new Error(`Brak działającego modelu Gemini (${lastError})`);
+          }
+
+          geminiPool = working;
+          geminiPoolForKey = cacheKey;
+          const namesStr = working.map(w => `${w.modelName.replace('models/', '')} (${w.latencyMs}ms)`).join(', ');
+          statusEl.textContent = `✅ AKTYWNA PULA GEMINI (${working.length}): ${namesStr}`;
+          statusEl.style.color = '#4ade80';
+          log(`✅ Aktywna pula Gemini AI (${working.length} model(e) z rotacją anty-429): ${namesStr}`, 'ok');
+          return geminiPool;
+        } finally {
+          geminiDiscoverPromise = null;
+        }
+      })();
+
+      return geminiDiscoverPromise;
+    }
+
+    function pickNextHealthyGeminiModel(now) {
+      // Szanuje zarówno cooldown po 429/503, jak i indywidualne bezpieczne tempo (minIntervalMs) każdego modelu!
+      const ready = geminiPool.filter(m => now >= m.cooldownUntil && (now - m.lastUsedAt >= (m.minIntervalMs || 4000)));
+      if (ready.length > 0) {
+        ready.sort((a, b) => a.lastUsedAt - b.lastUsedAt);
+        return ready[0];
+      }
+      // Jeśli żaden nie minął własnego minIntervalMs, ale jakiś nie ma cooldownu -> zwróć null (poczekaj sekundę zamiast łapać 429!)
+      return null;
+    }
+
+    async function testGeminiKeyConnection() {
+      const apiKey = document.getElementById('geminiKey').value.trim();
+      const statusEl = document.getElementById('geminiStatusLine');
+      if (!apiKey) {
+        statusEl.textContent = '❌ Wklej najpierw klucz API z aistudio.google.com/apikey!';
+        statusEl.style.color = '#fca5a5';
+        return;
+      }
+      geminiPool = [];
+      geminiPoolForKey = '';
+      blacklistedGeminiEndpoints.clear();
+      try {
+        await ensureGeminiPool(apiKey);
+      } catch (err) {
+        statusEl.textContent = `❌ ${err.message}`;
+        statusEl.style.color = '#fca5a5';
+        log('Błąd testu Gemini: ' + err.message, 'err');
+      }
+    }
+
+    // ========= 3-WĄTKOWY LOKALNY OCR PL Z POLSKĄ WHITELISTĄ I SELF-TESTEM =========
+    async function ensureTesseractScheduler() {
+      if (tesseractScheduler) return tesseractScheduler;
+      if (tesseractLoadingPromise) return tesseractLoadingPromise;
+
+      const ocrBadge = document.getElementById('ocrBadge');
+      tesseractLoadingPromise = (async () => {
+        try {
+          if (typeof Tesseract === 'undefined') {
+            throw new Error('Brak biblioteki Tesseract.js (sprawdź internet).');
+          }
+          ocrBadge.textContent = 'OCR PL: Ładowanie...';
+          log('Ładowanie 3 szybkich wątków lokalnego OCR (język polski + znaki ĄĆĘŁŃÓŚŹŻ)...');
+          const scheduler = Tesseract.createScheduler();
+          const workers = await Promise.all([
+            Tesseract.createWorker('pol', 1, { logger: () => {} }),
+            Tesseract.createWorker('pol', 1, { logger: () => {} }),
+            Tesseract.createWorker('pol', 1, { logger: () => {} })
+          ]);
+          for (const w of workers) {
+            await w.setParameters({
+              tessedit_pageseg_mode: '7',
+              preserve_interword_spaces: '1',
+              tessedit_char_whitelist: 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ0123456789 .,!?-',
+              user_defined_dpi: '150'
+            });
+            scheduler.addWorker(w);
+          }
+
+          const tc = document.createElement('canvas');
+          tc.width = 480; tc.height = 70;
+          const tctx = tc.getContext('2d');
+          tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, 480, 70);
+          tctx.fillStyle = '#000000'; tctx.font = 'bold 34px Arial, sans-serif';
+          tctx.fillText('ŻYCZYMY ZDROWIA 2027', 20, 48);
+          const testRes = await scheduler.addJob('recognize', tc);
+          const testOut = (testRes.data.text || '').trim();
+
+          tesseractScheduler = scheduler;
+          if (normalizeText(testOut).includes('zdrowia')) {
+            ocrBadge.textContent = '✅ OCR PL DZIAŁA';
+            ocrBadge.className = 'badge live';
+            log(`✅ Lokalny OCR PL zaliczył self-test („${testOut}”)!`, 'ok');
+          } else {
+            ocrBadge.textContent = '⚠️ OCR PL gotowy';
+            log(`Lokalny OCR PL załadowany (self-test: „${testOut}”).`, 'ok');
+          }
+          return scheduler;
+        } catch (err) {
+          tesseractLoadingPromise = null;
+          ocrBadge.textContent = '❌ Błąd OCR';
+          ocrBadge.className = 'badge err';
+          throw err;
+        }
+      })();
+
+      return tesseractLoadingPromise;
+    }
+
+    function splitTextBySymbols(rawText, inheritedLeft, inheritedRight, confidence = 80) {
+      let s = String(rawText || '');
+      s = s.replace(/\|\|\|/g, ' ###SEP### ');
+      // Naprawa: pojedyncze '|' po wyrazie to często wykrzyknik '!' z OCR — NIE tnie wpisu na pół!
+      s = s.replace(/([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])\|+/g, '$1!');
+      s = s.replace(/[★☆•●◆◇■□♦♣♠¦©®™]+/g, ' ###SEP### ');
+      s = s.replace(/\btvp\s*2\b/gi, ' ###SEP### ');
+      s = s.replace(/(^|\s)[\(\[\{]*2[\)\]\}\.\-,:;]*(?=\s|$)/g, '$1###SEP### ');
+      const parts = s.split('###SEP###');
+      const out = [];
+      for (let i = 0; i < parts.length; i++) {
+        const displayClean = cleanPolishDisplayText(parts[i]);
+        const cleaned = trimEdgeGarbage(normalizeText(displayClean));
+        if (!cleaned) continue;
+        out.push({
+          text: cleaned,
+          displayText: displayClean.toLocaleUpperCase('pl-PL'),
+          hasLeftSep: i > 0 ? true : inheritedLeft,
+          hasRightSep: i < parts.length - 1 ? true : inheritedRight,
+          confidence
+        });
+      }
+      return out;
+    }
+
+    function trimEdgeGarbage(normText) {
+      const words = normText.split(' ').filter(Boolean);
+      if (words.length > 2 && words[0].length === 1 && !['z', 'w', 'i', 'a', 'o', 'u'].includes(words[0])) words.shift();
+      if (words.length > 2 && words[words.length - 1].length === 1) words.pop();
+      return words.join(' ');
+    }
+
+    async function runLocalTesseractOnCapture(cap) {
+      if (!cap.chunks || cap.chunks.length === 0) return { segments: [], rawDebug: '' };
+      const scheduler = await ensureTesseractScheduler();
+      const results = await Promise.all(
+        cap.chunks.map(async (ch) => {
+          const res = await scheduler.addJob('recognize', ch.canvas);
+          const raw = (res.data.text || '').replace(/\s+/g, ' ').trim();
+          const conf = Number.isFinite(res.data.confidence) ? res.data.confidence : 75;
+          const segs = splitTextBySymbols(raw, ch.hasLeftSep, ch.hasRightSep, conf);
+          if (segs.length === 1) {
+            segs[0].x0Frac = ch.x0Frac;
+            segs[0].x1Frac = ch.x1Frac;
+            segs[0].centerFrac = ch.centerFrac;
+          } else if (segs.length > 1) {
+            const span = ch.x1Frac - ch.x0Frac;
+            segs.forEach((sg, idx) => {
+              sg.x0Frac = ch.x0Frac + (span * idx) / segs.length;
+              sg.x1Frac = ch.x0Frac + (span * (idx + 1)) / segs.length;
+              sg.centerFrac = (sg.x0Frac + sg.x1Frac) / 2;
+            });
+          }
+          return { raw, segs };
+        })
+      );
+      const segments = [];
+      results.forEach(r => segments.push(...r.segs));
+      const rawDebug = results.map(r => r.raw).filter(Boolean).join(' [2] ');
+      return { segments, rawDebug };
+    }
+
+    async function runGeminiVisionOnCapture(cap, forceNow = false) {
+      const apiKey = document.getElementById('geminiKey').value.trim();
+      if (!apiKey) throw new Error('Brak klucza API Gemini! Wklej klucz albo przełącz silnik na Lokalny OCR PL.');
+
+      const now = Date.now();
+      const pacingMs = Math.max(1500, (Number(document.getElementById('geminiPacingSec').value) || 4.2) * 1000);
+      if (!forceNow && (now - lastGeminiCallAt < pacingMs)) return null;
+      if (!forceNow && cap.frameSig && cap.frameSig === lastGeminiFrameSig) return null; // Klatka statyczna – oszczędź limit!
+
+      const pool = await ensureGeminiPool(apiKey);
+      const ep = pickNextHealthyGeminiModel(Date.now());
+      if (!ep) {
+        const nowCheck = Date.now();
+        const allCooling = pool.every(m => nowCheck < m.cooldownUntil);
+        if (allCooling) {
+          const soonest = Math.min(...pool.map(m => m.cooldownUntil));
+          const waitLeft = Math.max(1, Math.ceil((soonest - nowCheck) / 1000));
+          document.getElementById('geminiStatusLine').textContent = `⏳ Pula Gemini odpoczywa (${waitLeft}s) — Lokalny OCR PL skanuje bez przerwy`;
+          document.getElementById('geminiStatusLine').style.color = '#facc15';
+        }
+        return null;
+      }
+
+      lastGeminiCallAt = Date.now();
+      lastGeminiFrameSig = cap.frameSig || '';
+      ep.lastUsedAt = Date.now();
+
+      const b64 = cap.colorCanvas.toDataURL('image/jpeg', 0.72).split(',')[1];
+      const url = assertHttpsUrl(`https://generativelanguage.googleapis.com/${ep.apiVersion}/${ep.modelName}:generateContent`);
+      const promptTxt = 'Przepisz dokładnie tekst z paska TVP2 po polsku z zachowaniem polskich liter (ĄĆĘŁŃÓŚŹŻ) oraz wszystkich wykrzykników (!) i znaków interpunkcyjnych. Każde złote logo „2” (również na początku i końcu) zastąp ||| . Datę 2027 zostaw bez zmian. Zwróć TYLKO sam tekst z |||.';
+      const resp = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify(buildGeminiPayload(promptTxt, b64, ep.useZeroThinking !== false))
+      }, 11000);
+
+      if (resp.status === 404 || resp.status === 400) {
+        blacklistedGeminiEndpoints.add(`${ep.apiVersion}|${ep.modelName}`);
+        geminiPool = geminiPool.filter(m => m !== ep);
+        let detail = '';
+        try { const j = await resp.json(); detail = j?.error?.message || ''; } catch (e) {}
+        log(`⚠️ Model ${ep.modelName.replace('models/', '')} zwrócił ${resp.status} (${detail}) – usunięty z puli.`, 'err');
+        return null;
+      }
+
+      if (resp.status === 429) {
+        let errBody = '';
+        try { errBody = await resp.text(); } catch (e) {}
+        const parsedSec = parseRetryAfterSec(resp, errBody);
+        const waitSec = parsedSec || ep.backoffSec;
+        ep.cooldownUntil = Date.now() + waitSec * 1000;
+        ep.backoffSec = Math.min(90, Math.round(ep.backoffSec * 1.5));
+        // Adaptacyjnie zwolnij TYLKO ten model, który złapał 429, żeby przestał wpadać w limit co minutę!
+        ep.minIntervalMs = Math.min(24000, Math.round((ep.minIntervalMs || 6000) * 1.45));
+        const otherReady = pickNextHealthyGeminiModel(Date.now());
+        if (otherReady) {
+          log(`🔄 ${ep.modelName.replace('models/', '')} (429, pauza ${waitSec}s, tempo ${(ep.minIntervalMs/1000).toFixed(0)}s) -> rotacja na ${otherReady.modelName.replace('models/', '')}!`, 'ok');
+          lastGeminiCallAt = 0;
+        } else {
+          log(`⏳ Pula Gemini odpoczywa (${waitSec}s) — Lokalny OCR PL skanuje bez przerwy.`, 'ok');
+        }
+        return null;
+      }
+
+      if (resp.status === 503 || resp.status === 500 || resp.status === 502 || resp.status === 504) {
+        // Chwilowe przeciążenie serwerów Google (503 high demand) -> cicha pauza 15s + natychmiastowa rotacja bez alarmu błędu!
+        ep.cooldownUntil = Date.now() + 15000;
+        const otherReady = pickNextHealthyGeminiModel(Date.now());
+        if (otherReady) {
+          log(`🔄 ${ep.modelName.replace('models/', '')} chwilowo przeciążony (${resp.status}) -> przełączam na ${otherReady.modelName.replace('models/', '')}!`, 'ok');
+          lastGeminiCallAt = 0;
+        } else {
+          log(`⏳ Chwilowe przeciążenie Gemini (${resp.status}, 15s) — Lokalny OCR PL skanuje w tle.`, 'ok');
+        }
+        return null;
+      }
+
+      if (!resp.ok) {
+        let detail = '';
+        try { const j = await resp.json(); detail = j?.error?.message || ''; } catch (e) {}
+        ep.cooldownUntil = Date.now() + 12000;
+        throw new Error(`Gemini HTTP ${resp.status}${detail ? ': ' + detail : ''}`);
+      }
+
+      // Sukces HTTP 200 -> zresetuj wykładniczy backoff tego modelu!
+      ep.backoffSec = 25;
+      const data = await resp.json();
+      const rawDebug = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      const segments = rawDebug ? splitTextBySymbols(rawDebug, false, false, 99) : [];
+      if (segments.length > 0 && Array.isArray(cap.rangesFrac) && cap.rangesFrac.length > 0) {
+        const compRanges = cap.rangesFrac.filter(r => r.hasLeftSep && r.hasRightSep);
+        const compSegs = segments.filter(s => s.hasLeftSep && s.hasRightSep);
+        if (compSegs.length === compRanges.length && compSegs.length > 0) {
+          compSegs.forEach((s, i) => {
+            s.x0Frac = compRanges[i].x0;
+            s.x1Frac = compRanges[i].x1;
+            s.centerFrac = compRanges[i].center;
+          });
+        } else if (segments.length === cap.rangesFrac.length) {
+          segments.forEach((s, i) => {
+            s.x0Frac = cap.rangesFrac[i].x0;
+            s.x1Frac = cap.rangesFrac[i].x1;
+            s.centerFrac = cap.rangesFrac[i].center;
+          });
+        }
+      }
+      document.getElementById('geminiStatusLine').textContent = `✅ Gemini OK: ${ep.modelName.replace('models/', '')} (${new Date().toLocaleTimeString('pl-PL')})`;
+      document.getElementById('geminiStatusLine').style.color = '#4ade80';
+      return { segments, rawDebug: '[Gemini] ' + rawDebug };
+    }
+
+    async function readSegmentsFromCapture(cap, forceGemini = false) {
+      const t0 = performance.now();
+      const engine = document.getElementById('engineSelect').value;
+      let resObj = null;
+
+      if (engine === 'gemini' || (engine === 'hybrid' && forceGemini)) {
+        try {
+          resObj = await runGeminiVisionOnCapture(cap, forceGemini);
+        } catch (err) {
+          log('Gemini błąd: ' + err.message, 'err');
+        }
+        if (!resObj && engine === 'hybrid') {
+          resObj = await runLocalTesseractOnCapture(cap);
+        }
+      } else {
+        resObj = await runLocalTesseractOnCapture(cap);
+      }
+
+      if (!resObj) return null;
+      const ms = Math.round(performance.now() - t0);
+      scansCount++;
+      const prevRate = document.getElementById('ocrSpeedInfo').textContent.split('•')[1];
+      document.getElementById('ocrSpeedInfo').textContent = prevRate ? `${ms} ms/kl •${prevRate}` : `${ms} ms/kl`;
+      document.getElementById('rawOcrLineInfo').textContent = resObj.rawDebug ? `Surowy odczyt: "${resObj.rawDebug.slice(0, 75)}"` : '';
+      return resObj.segments;
+    }
+
+    async function testSingleFrameOcr() {
+      const cap = captureAndSplitRoi();
+      if (!cap) return;
+      lastGeminiCallAt = 0;
+      lastGeminiFrameSig = '';
+      document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:#7dd3fc;font-size:0.78rem">🔬 Skanuję tę klatkę...</div>';
+      try {
+        const segs = await readSegmentsFromCapture(cap, true);
+        if (!segs || segs.length === 0) {
+          document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:#fca5a5;font-size:0.78rem">Brak odczytanego tekstu — przesuń suwak progu liter lub dopasuj żółtą ramkę!</div>';
+          log('🔬 Test klatki: (pusto)', 'err');
+        } else {
+          renderParsedSegmentsPreview(segs);
+          log('🔬 Test odczytu: ' + segs.map(s => `${s.hasLeftSep ? '[2] ' : ''}"${s.displayText || s.text}"${s.hasRightSep ? ' [2]' : ''} (${Math.round(s.confidence)}%)`).join('  |  '), 'ok');
+        }
+      } catch (err) {
+        log('Błąd testu OCR: ' + err.message, 'err');
+      }
+    }
+
+    // ========= ASSEMBLER OSOBNYCH WIADOMOŚCI (Z KONSENSUSEM WIELU KLATEK — BEZ ZAMRAŻANIA BŁĘDÓW!) =========
+    function ocrLevenshtein(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+      let curr = new Array(b.length + 1);
+      for (let i = 1; i <= a.length; i++) {
+        curr[0] = i;
+        const ca = a[i - 1];
+        for (let j = 1; j <= b.length; j++) {
+          const cb = b[j - 1];
+          const cost = ca === cb ? 0 : (CONFUSABLE_PAIRS.has(ca + cb) ? 0.35 : 1);
+          curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        }
+        [prev, curr] = [curr, prev];
+      }
+      return prev[b.length];
+    }
+
+    function ocrSim(a, b) {
+      if (a === b) return 1.0;
+      const m = Math.max(a.length, b.length);
+      return m ? Math.max(0, 1 - ocrLevenshtein(a, b) / m) : 0;
+    }
+
+    function samePrefixMessage(mWords, segWords) {
+      const commonLen = Math.min(mWords.length, segWords.length);
+      if (commonLen === 0) return false;
+      const checkLen = commonLen >= 2 ? commonLen - 1 : 1;
+      for (let i = 0; i < checkLen; i++) {
+        if (ocrSim(mWords[i], segWords[i]) < 0.76) return false;
+      }
+      const lastM = mWords[commonLen - 1];
+      const lastS = segWords[commonLen - 1];
+      return (ocrSim(lastM, lastS) >= 0.72 || lastS.startsWith(lastM) || lastM.startsWith(lastS));
+    }
+
+    function findMessageOverlap(baseWords, newWords, allowDropLast) {
+      const variants = [baseWords.length];
+      if (allowDropLast && baseWords.length >= 2) variants.push(baseWords.length - 1);
+
+      let best = null;
+      for (const keepLen of variants) {
+        const b = baseWords.slice(0, keepLen);
+        const maxK = Math.min(b.length, newWords.length);
+        for (let k = maxK; k >= 1; k--) {
+          if (k === 1 && b[b.length - 1].length < 4 && newWords[0].length < 4) continue;
+          let matches = 0;
+          for (let j = 0; j < k; j++) {
+            if (ocrSim(b[b.length - k + j], newWords[j]) >= 0.76) matches++;
+          }
+          if (matches === k || (k >= 3 && matches >= k - 1)) {
+            const cand = { ovLen: k, prefixKeep: keepLen - k, newStart: 0 };
+            if (!best || cand.ovLen > best.ovLen) best = cand;
+            break;
+          }
+        }
+        if (newWords.length >= 3) {
+          const nwShift = newWords.slice(1);
+          const maxK2 = Math.min(b.length, nwShift.length);
+          for (let k = maxK2; k >= 2; k--) {
+            let matches = 0;
+            for (let j = 0; j < k; j++) {
+              if (ocrSim(b[b.length - k + j], nwShift[j]) >= 0.76) matches++;
+            }
+            if (matches === k || (k >= 3 && matches >= k - 1)) {
+              const cand = { ovLen: k, prefixKeep: keepLen - k, newStart: 1 };
+              if (!best || cand.ovLen > best.ovLen) best = cand;
+              break;
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function stitchCompactOverlap(baseText, newText) {
+      const bComp = baseText.replace(/\s+/g, '');
+      const nComp = newText.replace(/\s+/g, '');
+      if (bComp.length < 8 || nComp.length < 8) return null;
+      const bMap = [], nMap = [];
+      for (let i = 0; i < baseText.length; i++) if (baseText[i] !== ' ') bMap.push(i);
+      for (let i = 0; i < newText.length; i++) if (newText[i] !== ' ') nMap.push(i);
+
+      for (let leftSkip = 0; leftSkip <= 4; leftSkip++) {
+        if (nComp.length - leftSkip < 7) break;
+        for (let drop = 0; drop <= 3; drop++) {
+          const bLen = bComp.length - drop;
+          if (bLen < 7) break;
+          const bTry = bComp.slice(0, bLen);
+          const maxK = Math.min(bTry.length, nComp.length - leftSkip, 45);
+          for (let k = maxK; k >= 7; k--) {
+            const suf = bTry.slice(bTry.length - k);
+            const pre = nComp.slice(leftSkip, leftSkip + k);
+            let mis = 0;
+            const maxMis = Math.max(1, Math.floor(k / 8));
+            for (let j = 0; j < k; j++) {
+              if (suf[j] !== pre[j] && !CONFUSABLE_PAIRS.has(suf[j] + pre[j])) {
+                mis++;
+                if (mis > maxMis) break;
+              }
+            }
+            if (mis <= maxMis) {
+              const baseCut = bMap[bLen - 1] + 1;
+              const tailIdx = leftSkip + k;
+              const tail = tailIdx < nMap.length ? newText.slice(nMap[tailIdx]) : '';
+              return normalizeText(baseText.slice(0, baseCut) + tail);
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function ingestFrameSegments(segments, capturedAt) {
+      trackedMessages = trackedMessages.filter(m => capturedAt - m.lastUpdatedAt <= 22000);
+
+      for (const seg of segments) {
+        const segWords = seg.text.split(' ').filter(Boolean);
+        if (segWords.length === 0) continue;
+        const hasLeft = !!seg.hasLeftSep;
+        const hasRight = !!seg.hasRightSep;
+        const conf = Number.isFinite(seg.confidence) ? seg.confidence : 75;
+
+        let matchedMsg = null;
+        let matchMode = null;
+        let bestOv = null;
+
+        for (let i = trackedMessages.length - 1; i >= 0; i--) {
+          const msg = trackedMessages[i];
+          if (capturedAt - msg.lastUpdatedAt > 9000) continue;
+          const mWords = msg.text.split(' ').filter(Boolean);
+
+          if (hasLeft && msg.startedAfterLogo) {
+            if (msg.endedBeforeLogo && (!hasRight || segWords.length < mWords.length - 1)) continue;
+            if (samePrefixMessage(mWords, segWords)) {
+              matchedMsg = msg;
+              matchMode = 'same_start';
+              break;
+            }
+            continue;
+          }
+          if (hasLeft && !msg.startedAfterLogo) continue;
+
+          const ov = findMessageOverlap(mWords, segWords, !msg.endedBeforeLogo);
+          if (ov) {
+            matchedMsg = msg;
+            matchMode = 'overlap';
+            bestOv = ov;
+            break;
+          }
+          // Fallback znakowy (gdy OCR skleił dwa słowa bez spacji na granicy klatek!)
+          if (!msg.endedBeforeLogo) {
+            const stitchedCompact = stitchCompactOverlap(msg.text, seg.text);
+            if (stitchedCompact) {
+              matchedMsg = msg;
+              matchMode = 'compact_stitch';
+              bestOv = stitchedCompact;
+              break;
+            }
+          }
+        }
+
+        if (matchedMsg) {
+          const mWords = matchedMsg.text.split(' ').filter(Boolean);
+          const segDisp = seg.displayText || segWords.join(' ').toUpperCase();
+          if (matchMode === 'same_start') {
+            if (!matchedMsg.endedBeforeLogo) {
+              if (hasRight || segWords.length > mWords.length || (segWords.length === mWords.length && segWords[segWords.length - 1].length > mWords[mWords.length - 1].length)) {
+                matchedMsg.text = segWords.join(' ');
+                matchedMsg.displayText = segDisp;
+                matchedMsg.bestConfidence = conf;
+              }
+            } else if (hasRight) {
+              if (conf >= (matchedMsg.bestConfidence || 0) - 2) {
+                matchedMsg.text = segWords.join(' ');
+                matchedMsg.displayText = segDisp;
+                matchedMsg.bestConfidence = Math.max(matchedMsg.bestConfidence || 0, conf);
+              }
+            }
+            if (hasRight) matchedMsg.endedBeforeLogo = true;
+          } else if (matchMode === 'overlap' && bestOv) {
+            if (!matchedMsg.endedBeforeLogo) {
+              matchedMsg.text = mWords.slice(0, bestOv.prefixKeep).concat(segWords.slice(bestOv.newStart)).join(' ');
+              const dWords = (matchedMsg.displayText || matchedMsg.text).split(' ').filter(Boolean);
+              const sdWords = segDisp.split(' ').filter(Boolean);
+              matchedMsg.displayText = dWords.slice(0, Math.min(dWords.length, bestOv.prefixKeep)).concat(sdWords.slice(bestOv.newStart)).join(' ');
+              matchedMsg.bestConfidence = Math.max(matchedMsg.bestConfidence || 0, conf);
+            }
+            if (hasRight) matchedMsg.endedBeforeLogo = true;
+          } else if (matchMode === 'compact_stitch' && bestOv) {
+            if (!matchedMsg.endedBeforeLogo) {
+              matchedMsg.text = bestOv;
+              matchedMsg.displayText = bestOv.toUpperCase();
+              matchedMsg.bestConfidence = Math.max(matchedMsg.bestConfidence || 0, conf);
+            }
+            if (hasRight) matchedMsg.endedBeforeLogo = true;
+          }
+          if (hasLeft && hasRight) {
+            if (!matchedMsg.variants) matchedMsg.variants = [];
+            if (!matchedMsg.variants.some(v => v.norm === seg.text)) {
+              matchedMsg.variants.push({ norm: seg.text, disp: segDisp });
+              if (matchedMsg.variants.length > 6) matchedMsg.variants.shift();
+            }
+          }
+          if (Number.isFinite(seg.centerFrac)) {
+            matchedMsg.lastCenterFrac = seg.centerFrac;
+            matchedMsg.lastWidthFrac = Math.max(0.06, (seg.x1Frac || 0) - (seg.x0Frac || 0));
+            const distC = Math.abs(seg.centerFrac - 0.50);
+            if (hasLeft && hasRight && distC <= 0.14 && distC < (matchedMsg.bestCenterDist ?? 1.0)) {
+              matchedMsg.bestCenterDist = distC;
+              matchedMsg.bestCenterFrac = seg.centerFrac;
+              matchedMsg.bestCenterDataUrl = captureFullScreenshotDataUrl();
+            }
+          }
+          matchedMsg.lastUpdatedAt = capturedAt;
+        } else {
+          trackedMessages.push({
+            id: ++messageSeq,
+            text: segWords.join(' '),
+            displayText: seg.displayText || segWords.join(' ').toUpperCase(),
+            variants: (hasLeft && hasRight) ? [{ norm: segWords.join(' '), disp: seg.displayText || segWords.join(' ').toUpperCase() }] : [],
+            bestConfidence: conf,
+            startedAfterLogo: hasLeft,
+            endedBeforeLogo: hasRight,
+            lastCenterFrac: Number.isFinite(seg.centerFrac) ? seg.centerFrac : 0.65,
+            lastWidthFrac: (Number.isFinite(seg.x1Frac) && Number.isFinite(seg.x0Frac)) ? Math.max(0.06, seg.x1Frac - seg.x0Frac) : 0.35,
+            bestCenterDist: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14) ? Math.abs(seg.centerFrac - 0.50) : 1.0,
+            bestCenterFrac: Number.isFinite(seg.centerFrac) ? seg.centerFrac : null,
+            bestCenterDataUrl: (hasLeft && hasRight && Number.isFinite(seg.centerFrac) && Math.abs(seg.centerFrac - 0.50) <= 0.14) ? captureFullScreenshotDataUrl() : null,
+            firstSeenAt: capturedAt,
+            lastUpdatedAt: capturedAt,
+            matchedPhraseIds: new Set()
+          });
+        }
+      }
+    }
+
+    function matchSingleTextBounded(phraseRaw, msgText, startedAfterLogo, endedBeforeLogo, boundaryMode, threshold) {
+      if (!startedAfterLogo) return { ok: false, score: 0, reason: 'no_left_logo' };
+      if (boundaryMode === 'exact_message' && !endedBeforeLogo) return { ok: false, score: 0, reason: 'waiting_end_logo' };
+
+      const pNorm = normalizeText(phraseRaw);
+      const mNorm = normalizeText(msgText);
+      if (!pNorm || !mNorm) return { ok: false, score: 0, reason: 'empty' };
+
+      const pCompact = pNorm.replace(/\s+/g, '');
+      const mCompact = mNorm.replace(/\s+/g, '');
+      if (mCompact.length < Math.floor(pCompact.length * 0.76)) return { ok: false, score: 0, reason: 'too_short' };
+
+      const candidates = [mCompact];
+      if (mCompact.length > pCompact.length) {
+        if (mCompact[0] !== pCompact[0]) {
+          candidates.push(mCompact.slice(1));
+          if (mCompact.length > pCompact.length + 1) candidates.push(mCompact.slice(2));
+        }
+        if (mCompact[mCompact.length - 1] !== pCompact[pCompact.length - 1]) {
+          candidates.push(mCompact.slice(0, -1));
+          if (mCompact.length > pCompact.length + 1) candidates.push(mCompact.slice(0, -2));
+          if (mCompact.length > pCompact.length + 2 && /[i1l]{2,3}$/.test(mCompact)) candidates.push(mCompact.slice(0, -3));
+        }
+        if (mCompact.length > pCompact.length + 1 && mCompact[0] !== pCompact[0] && mCompact[mCompact.length - 1] !== pCompact[pCompact.length - 1]) {
+          candidates.push(mCompact.slice(1, -1));
+        }
+      }
+
+      let bestScore = 0;
+      let bestCand = mCompact;
+      for (const cand of candidates) {
+        let sc = 0;
+        if (boundaryMode === 'exact_message') {
+          if (Math.abs(cand.length - pCompact.length) > Math.max(4, Math.ceil(pCompact.length * 0.18))) continue;
+          sc = ocrSim(pCompact, cand);
+        } else {
+          const s1 = ocrSim(pCompact, cand.slice(0, pCompact.length));
+          const s2 = ocrSim(pCompact, cand.slice(0, pCompact.length + 2));
+          sc = Math.max(s1, s2);
+        }
+        if (sc > bestScore) { bestScore = sc; bestCand = cand; }
+      }
+
+      if (bestScore < threshold) return { ok: false, score: bestScore, reason: 'low_sim' };
+
+      // Ścisła weryfikacja każdego słowa kluczowego (imiona, nazwiska, miasta)
+      const pWords = pNorm.split(' ').filter(Boolean);
+      let uniq = pWords.filter(w => w.length >= 3 && !COMMON_WORDS.has(w));
+      if (uniq.length === 0) uniq = pWords.filter(w => w.length >= 4);
+
+      const checkRegion = boundaryMode === 'exact_message' ? bestCand : bestCand.slice(0, pCompact.length + 3);
+      for (const uw of uniq) {
+        let bestU = 0;
+        const uLen = uw.length;
+        if (checkRegion.includes(uw)) {
+          bestU = 1.0;
+        } else {
+          const maxSt = Math.max(0, checkRegion.length - uLen + 1);
+          for (let st = 0; st <= maxSt; st++) {
+            const sub = checkRegion.slice(st, st + uLen);
+            if (!sub) continue;
+            if (uLen <= 5 && sub[0] !== uw[0] && !CONFUSABLE_PAIRS.has(sub[0] + uw[0])) continue;
+            const s = ocrSim(uw, sub);
+            if (s > bestU) bestU = s;
+          }
+        }
+        const minReq = uLen <= 5 ? 0.86 : 0.78;
+        if (bestU < minReq) return { ok: false, score: Math.min(bestScore, bestU), reason: 'kw_fail' };
+      }
+
+      return { ok: true, score: bestScore, reason: 'EXACT_MATCH' };
+    }
+
+    function computePolishAndExclBonus(phraseRaw, displayMsg) {
+      if (!document.getElementById('chkPolishBonus').checked) return 0;
+      let bonus = 0;
+      // 1) Polskie znaki (100% małe = DUŻE)
+      const pChars = (String(phraseRaw || '').toLocaleLowerCase('pl-PL').match(/[ąćęłńóśźż]/g) || []);
+      if (pChars.length > 0) {
+        const mChars = (String(displayMsg || '').toLocaleLowerCase('pl-PL').match(/[ąćęłńóśźż]/g) || []);
+        const mCounts = {};
+        for (const ch of mChars) mCounts[ch] = (mCounts[ch] || 0) + 1;
+        let hits = 0;
+        for (const ch of pChars) {
+          if (mCounts[ch] > 0) { hits++; mCounts[ch]--; }
+        }
+        bonus += (hits / pChars.length) * 0.025;
+      }
+      // 2) Wykrzykniki (!) — bonus za wykrycie wykrzykników zgodnie z frazą!
+      const pExcl = (String(phraseRaw || '').match(/!/g) || []).length;
+      const mExcl = (String(displayMsg || '').match(/!/g) || []).length;
+      if (pExcl > 0 && mExcl > 0) {
+        bonus += (Math.min(pExcl, mExcl) / pExcl) * 0.02;
+      }
+      return bonus;
+    }
+
+    function matchBoundedMessage(phraseRaw, msg, boundaryMode, threshold) {
+      const strictExcl = document.getElementById('chkStrictExcl').checked;
+      const reqExclCount = (String(phraseRaw || '').match(/!/g) || []).length;
+      const itemsToCheck = [{ norm: msg.text, disp: msg.displayText || msg.text }];
+      if (Array.isArray(msg.variants)) {
+        for (const v of msg.variants) {
+          if (v && v.norm && v.norm !== msg.text) itemsToCheck.push(v);
+        }
+      }
+      let bestOk = null;
+      let bestFail = { ok: false, score: 0, reason: 'mismatch' };
+      for (const item of itemsToCheck) {
+        if (strictExcl && reqExclCount > 0) {
+          const foundExcl = (String(item.disp || '').match(/!/g) || []).length;
+          if (foundExcl < 1) {
+            if (bestFail.reason === 'mismatch') bestFail = { ok: false, score: 0, reason: 'missing_excl' };
+            continue;
+          }
+        }
+        const bonus = computePolishAndExclBonus(phraseRaw, item.disp);
+        const effThreshold = Math.max(0.65, threshold - bonus);
+        const res = matchSingleTextBounded(phraseRaw, item.norm, msg.startedAfterLogo, msg.endedBeforeLogo, boundaryMode, effThreshold);
+        const boostedScore = Math.min(1.0, res.score + (res.ok ? bonus : 0));
+        if (res.ok) {
+          if (!bestOk || boostedScore > bestOk.score) bestOk = { ...res, score: boostedScore };
+        } else if (res.score > bestFail.score || bestFail.reason === 'mismatch') {
+          bestFail = res;
+        }
+      }
+      return bestOk || bestFail;
+    }
+
+    function renderTrackedMessagesUI() {
+      const box = document.getElementById('parsedMsgsBox');
+      const recent = trackedMessages.slice(-4);
+      if (recent.length === 0) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:0.78rem">Czekam na wpisy oddzielone złotym logo „2”...</div>';
+        return;
+      }
+      box.innerHTML = '';
+      recent.forEach(m => {
+        const pill = document.createElement('div');
+        const isComplete = m.startedAfterLogo && m.endedBeforeLogo;
+        const isHit = m.matchedPhraseIds && m.matchedPhraseIds.size > 0;
+        pill.className = 'msg-pill' + (isHit ? ' hit' : (isComplete ? ' complete' : ''));
+        const leftBadge = m.startedAfterLogo ? '<span class="logo2-tag">2</span>' : '<span style="color:#64748b">…</span> ';
+        const rightBadge = m.endedBeforeLogo ? '<span class="logo2-tag">2</span>' : ' <span style="color:#64748b">…</span>';
+        const txtSpan = document.createElement('span');
+        txtSpan.textContent = (document.getElementById('chkPolishBonus').checked && m.displayText) ? m.displayText : m.text;
+        pill.innerHTML = leftBadge;
+        pill.appendChild(txtSpan);
+        pill.insertAdjacentHTML('beforeend', rightBadge);
+        box.appendChild(pill);
+      });
+    }
+
+    function renderParsedSegmentsPreview(segs) {
+      const box = document.getElementById('parsedMsgsBox');
+      box.innerHTML = '';
+      segs.forEach(s => {
+        const pill = document.createElement('div');
+        pill.className = 'msg-pill' + (s.hasLeftSep && s.hasRightSep ? ' complete' : '');
+        const leftBadge = s.hasLeftSep ? '<span class="logo2-tag">2</span>' : '<span style="color:#64748b">…</span> ';
+        const rightBadge = s.hasRightSep ? '<span class="logo2-tag">2</span>' : ' <span style="color:#64748b">…</span>';
+        const txtSpan = document.createElement('span');
+        txtSpan.textContent = (document.getElementById('chkPolishBonus').checked && s.displayText) ? s.displayText : s.text;
+        pill.innerHTML = leftBadge;
+        pill.appendChild(txtSpan);
+        pill.insertAdjacentHTML('beforeend', rightBadge);
+        box.appendChild(pill);
+      });
+    }
+
+    function clearRollingBuffer() {
+      trackedMessages = [];
+      lastProcessedCaptureTime = 0;
+      document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:var(--muted);font-size:0.78rem">Bufor wpisów wyczyszczony.</div>';
+      document.getElementById('closestMatchInfo').textContent = 'Status: czeka na pełny wpis od [2] do [2]...';
+      document.getElementById('verifyBanner').classList.remove('show');
+    }
+
+    // ========= PĘTLA SKANOWANIA =========
+    async function toggleScanning() {
+      const btn = document.getElementById('btnStartScan');
+      const badge = document.getElementById('scanBadge');
+
+      if (isScanning) {
+        isScanning = false;
+        clearInterval(scanIntervalId);
+        clearInterval(scansPerSecTimer);
+        scanIntervalId = null;
+        scansPerSecTimer = null;
+        btn.textContent = '▶️ START SKANOWANIA';
+        btn.className = 'start';
+        badge.textContent = 'Zatrzymano';
+        badge.className = 'badge';
+        document.getElementById('verifyBanner').classList.remove('show');
+        log('Zatrzymano skanowanie.');
+        return;
+      }
+
+      if (!currentStream) { alert('Najpierw wybierz CAŁY EKRAN lub Symulator TVP2 1:1!'); return; }
+      if (phrases.length === 0) { alert('Dodaj lub zaimportuj .TXT przynajmniej z jedną frazą!'); return; }
+
+      const selEngine = document.getElementById('engineSelect').value;
+      if ((selEngine === 'gemini' || selEngine === 'hybrid') && !document.getElementById('geminiKey').value.trim()) {
+        if (selEngine === 'gemini') {
+          alert('Wybrałeś tryb Tylko Gemini AI, ale nie wpisałeś klucza API! Wklej klucz albo przełącz silnik na „Tylko Lokalny OCR PL”.');
+          return;
+        } else {
+          log('ℹ️ Brak klucza Gemini — w trybie Hybrydy działa sam szybki Lokalny OCR PL (możesz wkleić klucz w każdej chwili).', 'ok');
+        }
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+
+      if (!recSlots.some(s => s.recorder && s.recorder.state === 'recording')) {
+        startPreRollBuffers();
+      }
+
+      isScanning = true;
+      trackedMessages = [];
+      lastProcessedCaptureTime = 0;
+      scansCount = 0;
+      btn.textContent = '⏹️ STOP SKANOWANIA';
+      btn.className = 'danger';
+      badge.textContent = '⚡ SKANUJE [2]→[2]';
+      badge.className = 'badge live';
+
+      const intervalMs = Math.max(150, Number(document.getElementById('scanInterval').value) || 250);
+      const engLabels = { hybrid: 'HYBRYDA (Gemini AI + Lokalny OCR PL)', gemini: 'Tylko Gemini Vision AI', tesseract: 'Tylko Lokalny OCR PL' };
+      log(`⚡ Start skanowania (${engLabels[selEngine] || selEngine}, co ${intervalMs} ms • małe=DUŻE).`, 'ok');
+
+      fireOcrFrame();
+      scanIntervalId = setInterval(fireOcrFrame, intervalMs);
+
+      scansPerSecTimer = setInterval(() => {
+        if (!isScanning) return;
+        const rate = (scansCount / 2).toFixed(1);
+        scansCount = 0;
+        const cur = document.getElementById('ocrSpeedInfo').textContent.split('•')[0].trim();
+        document.getElementById('ocrSpeedInfo').textContent = `${cur} • ${rate} sk/s`;
+      }, 2000);
+    }
+
+    function evaluateTrackedMessagesAgainstPhrases() {
+      const threshold = Math.max(68, Math.min(100, Number(document.getElementById('fuzzyThreshold').value) || 78)) / 100;
+      const cooldownMs = Math.max(5000, (Number(document.getElementById('cooldownSec').value) || 30) * 1000);
+      const boundaryMode = document.getElementById('boundaryMode').value;
+      const now = Date.now();
+
+      let waitingForClosingLogo = null;
+      let bestNearScore = 0;
+      let bestNearPhrase = '';
+      let statusMsg = 'Skanuję osobne wpisy od [2] do [2] (cudze są ignorowane i auto-kasowane)...';
+
+      for (const msg of trackedMessages) {
+        if (now - msg.lastUpdatedAt > 9000) continue;
+
+        for (const p of phrases) {
+          if (msg.matchedPhraseIds.has(p.id)) continue;
+          if (now - p.lastHit < cooldownMs) continue;
+
+          const res = matchBoundedMessage(p.text, msg, boundaryMode, threshold);
+          if (res.ok) {
+            msg.matchedPhraseIds.add(p.id);
+            p.lastHit = now;
+            p.hitCount++;
+            savePhrases();
+            renderPhrases();
+            document.getElementById('verifyBanner').classList.remove('show');
+            onPhraseDetected(p.text, Math.round(res.score * 100), msg);
+            statusMsg = `✅ ZŁAPANO CAŁY WPIS OD [2] DO [2]: "${p.text.slice(0, 42)}" (${Math.round(res.score * 100)}%)`;
+            break;
+          } else {
+            if (res.score > bestNearScore) {
+              bestNearScore = res.score;
+              bestNearPhrase = p.text;
+            }
+            if (res.reason === 'waiting_end_logo' && msg.startedAfterLogo) {
+              const mW = msg.text.split(' ');
+              const pW = normalizeText(p.text).split(' ');
+              if (mW.length >= 2 && pW.length >= 2 && samePrefixMessage(pW, mW)) {
+                waitingForClosingLogo = p.text;
+              }
+            }
+          }
+        }
+      }
+
+      if (!statusMsg.startsWith('✅') && bestNearScore >= 0.45) {
+        statusMsg = `Najbliżej z listy: „${bestNearPhrase.slice(0, 36)}” — ${Math.round(bestNearScore * 100)}% (próg: ${Math.round(threshold * 100)}%)`;
+      }
+
+      renderTrackedMessagesUI();
+
+      const vBanner = document.getElementById('verifyBanner');
+      if (waitingForClosingLogo) {
+        vBanner.textContent = `🕵️ Po złotym [2] wchodzi wpis pasujący do „${waitingForClosingLogo.slice(0, 45)}” — czekam na zamykające [2] (bufor 5s wstecz nagrywa w tle)...`;
+        vBanner.classList.add('show');
+      } else {
+        vBanner.classList.remove('show');
+      }
+
+      document.getElementById('closestMatchInfo').textContent = statusMsg;
+    }
+
+    // Niezależny tor Gemini Vision AI (nie blokuje Lokalnego OCR ani podglądu 12 FPS!)
+    async function triggerAsyncGeminiLane(cap, capturedAt) {
+      if (geminiBusy || !isScanning) return;
+      const apiKey = document.getElementById('geminiKey').value.trim();
+      if (!apiKey) return;
+      geminiBusy = true;
+      const t0 = performance.now();
+      try {
+        const resObj = await runGeminiVisionOnCapture(cap, false);
+        if (!isScanning || !resObj) return;
+        const ms = Math.round(performance.now() - t0);
+        scansCount++;
+        const prevRate = document.getElementById('ocrSpeedInfo').textContent.split('•')[1];
+        document.getElementById('ocrSpeedInfo').textContent = prevRate ? `${ms} ms/AI •${prevRate}` : `${ms} ms/AI`;
+        if (resObj.rawDebug) {
+          document.getElementById('rawOcrLineInfo').textContent = `✨ ${resObj.rawDebug.slice(0, 75)} (${ms}ms)`;
+        }
+        if (resObj.segments && resObj.segments.length > 0) {
+          ingestFrameSegments(resObj.segments, capturedAt);
+          evaluateTrackedMessagesAgainstPhrases();
+        }
+      } catch (err) {
+        log('Gemini tor AI: ' + err.message, 'err');
+      } finally {
+        geminiBusy = false;
+      }
+    }
+
+    async function fireOcrFrame() {
+      if (!isScanning) return;
+      const engine = document.getElementById('engineSelect').value;
+
+      // TOR GEMINI (Hybryda lub Tylko Gemini) — leci w tle bez żadnego blokowania!
+      if ((engine === 'hybrid' || engine === 'gemini') && !geminiBusy) {
+        const pacingMs = Math.max(1500, (Number(document.getElementById('geminiPacingSec').value) || 4.2) * 1000);
+        if (Date.now() - lastGeminiCallAt >= pacingMs && document.getElementById('geminiKey').value.trim()) {
+          const capGem = captureAndSplitRoi();
+          if (capGem) triggerAsyncGeminiLane(capGem, Date.now());
+        }
+      }
+
+      // W trybie "Tylko Gemini" nie uruchamiamy lokalnego OCR, chyba że cała pula Gemini chwilowo odpoczywa na 429
+      if (engine === 'gemini') {
+        const anyHealthy = geminiPool.length === 0 || geminiPool.some(m => Date.now() >= m.cooldownUntil);
+        if (anyHealthy) return;
+      }
+
+      // TOR LOKALNEGO OCR PL (1 aktywna klatka naraz -> jej 2-3 wpisy lecą równolegle na 3 wątkach!)
+      if (activeOcrJobs >= 1) return;
+      const cap = captureAndSplitRoi();
+      if (!cap) return;
+
+      const capturedAt = Date.now();
+      activeOcrJobs++;
+      const t0Loc = performance.now();
+      try {
+        const locObj = await runLocalTesseractOnCapture(cap);
+        if (!isScanning || !locObj) return;
+        if (capturedAt < lastProcessedCaptureTime) return;
+        lastProcessedCaptureTime = capturedAt;
+
+        const msLoc = Math.round(performance.now() - t0Loc);
+        scansCount++;
+        const prevRate = document.getElementById('ocrSpeedInfo').textContent.split('•')[1];
+        document.getElementById('ocrSpeedInfo').textContent = prevRate ? `${msLoc} ms/OCR •${prevRate}` : `${msLoc} ms/OCR`;
+        if (locObj.rawDebug) {
+          const prefixTag = engine === 'gemini' ? '[Backup OCR-PL] ' : '';
+          document.getElementById('rawOcrLineInfo').textContent = `Surowy odczyt: "${(prefixTag + locObj.rawDebug).slice(0, 75)}"`;
+        }
+
+        if (locObj.segments && locObj.segments.length > 0) {
+          ingestFrameSegments(locObj.segments, capturedAt);
+        }
+
+        evaluateTrackedMessagesAgainstPhrases();
+      } catch (err) {
+        log('Błąd skanu: ' + err.message, 'err');
+      } finally {
+        activeOcrJobs--;
+      }
+    }
+
+    // ========= 2-SLOTOWY BUFOR PRE-ROLL MP4 (ZERO BŁĘDÓW KONSOLI) =========
+    function createConfiguredRecorder(stream) {
+      const bps = Number(document.getElementById('qualitySelect').value) || 10000000;
+      const hasAudio = stream.getAudioTracks().length > 0;
+      const opts = { videoBitsPerSecond: bps };
+      if (hasAudio) opts.audioBitsPerSecond = 192000;
+      if (activeRecorderProfile.mimeType) opts.mimeType = activeRecorderProfile.mimeType;
+
+      try {
+        return new MediaRecorder(stream, opts);
+      } catch (e1) {
+        try {
+          return new MediaRecorder(stream, activeRecorderProfile.mimeType ? { mimeType: activeRecorderProfile.mimeType } : {});
+        } catch (e2) {
+          return new MediaRecorder(stream);
+        }
+      }
+    }
+
+    function detachAndStopRecorder(mr) {
+      if (!mr) return;
+      mr.ondataavailable = null;
+      mr.onstop = null;
+      mr.onerror = null;
+      try { if (mr.state === 'recording' || mr.state === 'paused') mr.stop(); } catch (e) {}
+    }
+
+    function startSlot(slotIndex, isAutoDiscardRotation = false) {
+      if (!currentStream) return;
+      const slot = recSlots[slotIndex];
+      if (slot.locked) return;
+
+      if (isAutoDiscardRotation && slot.chunks.length > 0) {
+        discardedBuffersCount++;
+        document.getElementById('discardedCountInfo').textContent = `Auto-usuniętych buforów cudzych: ${discardedBuffersCount}`;
+      }
+
+      detachAndStopRecorder(slot.recorder);
+      slot.recorder = null;
+
+      const localChunks = [];
+      slot.chunks = localChunks;
+      slot.startedAt = Date.now();
+
+      try {
+        const mr = createConfiguredRecorder(currentStream);
+        mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) localChunks.push(e.data); };
+        mr.onerror = () => {
+          if (!forcedWebmFallback && activeRecorderProfile.isNativeMp4H264) {
+            advanceMp4FallbackAndRestart('błąd kodeka');
+          }
+        };
+        mr.start(500);
+        slot.recorder = mr;
+      } catch (err) {
+        if (!forcedWebmFallback) {
+          advanceMp4FallbackAndRestart('wyjątek startu');
+        }
+      }
+    }
+
+    function startPreRollBuffers() {
+      stopPreRollBuffers();
+      updateCodecBadge();
+
+      const preRollSec = Math.max(3, Math.min(15, Number(document.getElementById('preRollSec').value) || 5));
+      const rotateStepMs = (preRollSec + 9) * 1000;
+
+      startSlot(0, false);
+      let nextIdx = 1;
+      bufferRotateTimer = setInterval(() => {
+        if (!currentStream) return;
+        startSlot(nextIdx, true);
+        nextIdx = (nextIdx + 1) % NUM_SLOTS;
+      }, rotateStepMs);
+
+      codecHealthTimer = setTimeout(() => {
+        if (!currentStream) return;
+        if (!forcedWebmFallback && activeRecorderProfile.isNativeMp4H264 && recSlots[0].chunks.length === 0) {
+          advanceMp4FallbackAndRestart('brak klatek w 3.5s');
+        }
+      }, 3500);
+
+      bufferStatusTimer = setInterval(updatePreRollIndicator, 500);
+      updatePreRollIndicator();
+    }
+
+    function updatePreRollIndicator() {
+      const preRollSec = Math.max(3, Math.min(15, Number(document.getElementById('preRollSec').value) || 5));
+      const now = Date.now();
+      const ready = recSlots.filter(s => !s.locked && s.recorder && s.recorder.state === 'recording' && s.chunks.length > 0);
+      const ages = ready.map(s => (now - s.startedAt) / 1000);
+
+      const badge = document.getElementById('bufferBadge');
+      const info = document.getElementById('preRollLiveInfo');
+
+      if (ages.length === 0) {
+        badge.textContent = `Bufor ${preRollSec}s: Ładuje...`;
+        badge.className = 'badge';
+        info.textContent = currentStream ? 'Inicjalizacja enkodera...' : 'Nieaktywny';
+        return;
+      }
+
+      const maxAge = Math.max(...ages);
+      if (maxAge >= preRollSec) {
+        badge.textContent = `Bufor w tle: GOTOWY (${maxAge.toFixed(0)}s)`;
+        badge.className = 'badge live';
+        info.textContent = `UZBROJONY (${maxAge.toFixed(1)}s • auto-kasuje cudze)`;
+      } else {
+        badge.textContent = `Bufor: ${maxAge.toFixed(1)}/${preRollSec}s`;
+        badge.className = 'badge';
+        info.textContent = `Ładowanie ${maxAge.toFixed(1)}s / ${preRollSec}s...`;
+      }
+    }
+
+    function updateRecBadgeVisibility() {
+      const anyActive = recSlots.some(s => s.locked) || extraActiveRecorders.size > 0;
+      document.getElementById('recBadge').style.display = anyActive ? 'inline-block' : 'none';
+    }
+
+    function stopPreRollBuffers() {
+      if (bufferRotateTimer) { clearInterval(bufferRotateTimer); bufferRotateTimer = null; }
+      if (bufferStatusTimer) { clearInterval(bufferStatusTimer); bufferStatusTimer = null; }
+      if (codecHealthTimer) { clearTimeout(codecHealthTimer); codecHealthTimer = null; }
+      recSlots.forEach(s => {
+        if (s.stopTimer) { clearTimeout(s.stopTimer); s.stopTimer = null; }
+        s.locked = false;
+        detachAndStopRecorder(s.recorder);
+        s.recorder = null;
+        s.chunks = [];
+        s.startedAt = 0;
+      });
+      extraActiveRecorders.forEach(item => {
+        if (item.stopTimer) clearTimeout(item.stopTimer);
+        detachAndStopRecorder(item.recorder);
+      });
+      extraActiveRecorders.clear();
+      updateRecBadgeVisibility();
+      updatePreRollIndicator();
+    }
+
+    function captureFullScreenshotDataUrl() {
+      const c = document.createElement('canvas');
+      c.width = videoEl.videoWidth || 1280;
+      c.height = videoEl.videoHeight || 720;
+      c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png');
+    }
+
+    // Błyskawiczny detektor samych pozycji złotych logo [2] (~1ms CPU) do łapania zrzutu na ŚRODKU ekranu (X=50%)!
+    function detectGoldenLogoPairsFast() {
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (!vw || !vh) return [];
+      const sx = Math.max(0, Math.min(vw - 10, Math.floor(roi.x * vw)));
+      const sy = Math.max(0, Math.min(vh - 10, Math.floor(roi.y * vh)));
+      const sw = Math.max(10, Math.min(vw - sx, Math.floor(roi.w * vw)));
+      const sh = Math.max(10, Math.min(vh - sy, Math.floor(roi.h * vh)));
+
+      const scaleDown = sw > 640 ? (640 / sw) : 1.0;
+      const cw = Math.max(40, Math.round(sw * scaleDown));
+      const ch = Math.max(8, Math.round(sh * scaleDown));
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, cw, ch);
+      const d = ctx.getImageData(0, 0, cw, ch).data;
+
+      // Wyklucz górne/dolne 15% (złote linie obramowania)
+      const y0 = Math.floor(ch * 0.16);
+      const y1 = Math.max(y0 + 3, Math.floor(ch * 0.84));
+      const bandH = y1 - y0;
+      const colCnt = new Uint16Array(cw);
+      for (let y = y0; y < y1; y++) {
+        for (let x = 0; x < cw; x++) {
+          const i = (y * cw + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if ((r - b >= 15) && (r > g + 4) && (g >= b - 8) && (r >= 60)) colCnt[x]++;
+        }
+      }
+      const minPx = Math.max(1, Math.floor(bandH * 0.15));
+      const bridge = Math.max(2, Math.floor(bandH * 0.30));
+      const mids = [];
+      let x = 0;
+      while (x < cw) {
+        if (colCnt[x] >= minPx) {
+          const s = x; let last = x;
+          while (x < cw && (x - last <= bridge)) { if (colCnt[x] >= minPx) last = x; x++; }
+          const bw = last - s + 1;
+          if (bw >= bandH * 0.18 && bw <= bandH * 1.6) {
+            const mFrac = ((s + last) / 2) / cw;
+            if (mids.length === 0 || (mFrac - mids[mids.length - 1] >= 0.06)) mids.push(mFrac);
+          }
+        } else x++;
+      }
+      const pairs = [];
+      for (let i = 0; i < mids.length - 1; i++) {
+        pairs.push({ L: mids[i], R: mids[i + 1], mid: (mids[i] + mids[i + 1]) / 2, w: mids[i + 1] - mids[i] });
+      }
+      return pairs;
+    }
+
+    // Czeka do momentu, aż wykryty tekst przejedzie DOKŁADNIE na środek ekranu (X ≈ 50%) i wtedy robi zrzut!
+    function waitForCenteredScreenshot(msg, fallbackSnap) {
+      const initCenter = Number.isFinite(msg?.lastCenterFrac) ? msg.lastCenterFrac : 0.50;
+      const expectedW = Number.isFinite(msg?.lastWidthFrac) ? msg.lastWidthFrac : 0.35;
+
+      // Jeśli tekst już był idealnie na środku (albo minął środek przed potwierdzeniem) -> użyj zapisanego najlepszego ujęcia!
+      if (initCenter <= 0.515) {
+        if (msg?.bestCenterDataUrl) {
+          const pct = Math.round((msg.bestCenterFrac ?? 0.50) * 100);
+          log(`📸 Zrzut ekranu uchwycony na środku paska (X=${pct}%)!`, 'ok');
+          return Promise.resolve(msg.bestCenterDataUrl);
+        }
+        return Promise.resolve(fallbackSnap);
+      }
+
+      // Tekst jest jeszcze po prawej (initCenter > 51.5%) i przesuwa się w lewo -> śledź go 20 FPS aż trafi w 50%!
+      log(`🎯 Śledzę Twój wpis w drodze na środek ekranu (teraz X=${Math.round(initCenter * 100)}% -> czekam na 50%)...`, 'ok');
+      return new Promise((resolve) => {
+        let curCenter = initCenter;
+        let bestDist = Math.abs(initCenter - 0.50);
+        let bestSnap = msg?.bestCenterDataUrl && (msg.bestCenterDist < bestDist) ? msg.bestCenterDataUrl : fallbackSnap;
+        let bestPct = Math.round((bestSnap === msg?.bestCenterDataUrl ? msg.bestCenterFrac : initCenter) * 100);
+        const startedAt = Date.now();
+
+        const timer = setInterval(() => {
+          if (!currentStream || !videoEl.videoWidth || (Date.now() - startedAt > 6000)) {
+            clearInterval(timer);
+            log(`📸 Zrzut ekranu gotowy (najbliżej środka: X=${bestPct}%)!`, 'ok');
+            resolve(bestSnap);
+            return;
+          }
+
+          const pairs = detectGoldenLogoPairsFast();
+          // Znajdź parę złotych [2]..[2] pasującą szerokością i przesuwającą się płynnie w lewo
+          let tracked = null;
+          let bestMatchErr = 999;
+          for (const pr of pairs) {
+            const wErr = Math.abs(pr.w - expectedW);
+            const moveDelta = curCenter - pr.mid; // dodatnie gdy płynie w lewo
+            if (wErr <= Math.max(0.08, expectedW * 0.25) && moveDelta >= -0.03 && moveDelta <= 0.14) {
+              const err = wErr + Math.abs(moveDelta) * 0.5;
+              if (err < bestMatchErr) { bestMatchErr = err; tracked = pr; }
+            }
+          }
+
+          if (tracked) {
+            curCenter = tracked.mid;
+            const d50 = Math.abs(curCenter - 0.50);
+            if (d50 < bestDist) {
+              bestDist = d50;
+              bestSnap = captureFullScreenshotDataUrl();
+              bestPct = Math.round(curCenter * 100);
+            }
+            // Trafił dokładnie na środek ekranu (<= 50.8%) -> mamy IDEALNY zrzut!
+            if (curCenter <= 0.508) {
+              clearInterval(timer);
+              log(`📸 IDEALNY zrzut na samym środku ekranu (X=${bestPct}%)!`, 'hit');
+              resolve(bestSnap);
+            }
+          }
+        }, 50);
+      });
+    }
+
+    function onPhraseDetected(phraseText, confidencePct, msgObj) {
+      const entryTimestamp = msgObj?.firstSeenAt || Date.now();
+      log(`🎉 100% TWÓJ WPIS OD [2] DO [2] (${confidencePct}%): "${phraseText}"! Zapisuję cały ekran MP4 od 5s wstecz!`, 'hit');
+      document.getElementById('alertText').textContent = `🎉 ZŁAPANO CAŁY TWÓJ WPIS (${confidencePct}%): "${phraseText}" – zapisuję cały ekran MP4!`;
+      document.getElementById('alertBanner').classList.add('show');
+
+      if (document.getElementById('chkSound').checked) playAlarmSound();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('🎆 Złapano TWOJE pozdrowienie TVP2!', { body: `${phraseText} (${confidencePct}%)` });
+      }
+
+      const immediateSnap = captureFullScreenshotDataUrl();
+      const centeredSnapPromise = waitForCenteredScreenshot(msgObj, immediateSnap);
+      lockAndSaveRecording(phraseText, confidencePct, centeredSnapPromise, entryTimestamp);
+    }
+
+    function triggerManualRecording() {
+      if (!currentStream) return;
+      if (!recSlots.some(s => s.recorder && s.recorder.state === 'recording')) startPreRollBuffers();
+      const screenshotUrl = captureFullScreenshotDataUrl();
+      log('🔴 Uruchomiono testowe nagrywanie CAŁEGO EKRANU (MP4)...', 'hit');
+      lockAndSaveRecording('Test cały ekran', 100, Promise.resolve(screenshotUrl), Date.now());
+    }
+
+    async function finalizeRecordedBlob({ chunks, profile, actualMime, label, confidencePct, screenshotUrl, actualPreSec, trimStartSec }) {
+      const resolvedScreenshotUrl = await Promise.resolve(screenshotUrl);
+      const blobType = actualMime || profile.mimeType || 'video/mp4';
+      const isMp4Blob = blobType.toLowerCase().includes('mp4');
+      const blob = new Blob(chunks, { type: blobType });
+      if (!blob || blob.size < 1024) {
+        log(`❌ Nagranie dla "${label}" było puste (${blob ? blob.size : 0} B) – pominięto zapis.`, 'err');
+        return;
+      }
+
+      const videoUrl = URL.createObjectURL(blob);
+      const stamp = getLocalFileTimestamp();
+      const safeSlug = normalizeText(label).replace(/\s+/g, '_').slice(0, 32) || 'pozdrowienie';
+      const willBeMp4 = isElectron || serverHasFfmpeg || isMp4Blob;
+      const ext = willBeMp4 ? 'mp4' : 'webm';
+      const videoFilename = `TVP2_${stamp}_${safeSlug}.${ext}`;
+      const imgFilename = `TVP2_${stamp}_${safeSlug}.png`;
+
+      addCaptureCard({
+        label, confidencePct, videoUrl, screenshotUrl: resolvedScreenshotUrl, videoFilename, imgFilename, ext,
+        preSec: actualPreSec, sizeMb: (blob.size / 1024 / 1024).toFixed(1),
+        timeStr: new Date().toLocaleTimeString('pl-PL')
+      });
+
+      if (document.getElementById('chkAutoDownload').checked) {
+        await autoSaveOutput(blob, videoUrl, videoFilename, resolvedScreenshotUrl, imgFilename, isMp4Blob, trimStartSec);
+      }
+      log(`✅ Gotowe nagranie: ${videoFilename} (${(blob.size / 1024 / 1024).toFixed(1)} MB)`, 'ok');
+    }
+
+    function lockAndSaveRecording(label, confidencePct, screenshotUrl, entryTimestamp) {
+      if (!currentStream) return;
+      const now = Date.now();
+      const preRollSec = Math.max(3, Math.min(15, Number(document.getElementById('preRollSec').value) || 5));
+      const desiredStartTs = (entryTimestamp || now) - preRollSec * 1000;
+      const postRollMs = Math.max(5000, (Number(document.getElementById('postRollSec').value) || 12) * 1000);
+      const profileSnapshot = { ...activeRecorderProfile };
+
+      const available = recSlots
+        .map((s, idx) => ({ s, idx, startedAt: s.startedAt }))
+        .filter(x => !x.s.locked && x.s.recorder && x.s.recorder.state === 'recording' && x.s.chunks.length > 0);
+
+      let chosen = null;
+      const covering = available.filter(x => x.startedAt <= desiredStartTs).sort((a, b) => b.startedAt - a.startedAt);
+      if (covering.length > 0) chosen = covering[0];
+      else if (available.length > 0) chosen = available.sort((a, b) => a.startedAt - b.startedAt)[0];
+
+      if (!chosen) {
+        try {
+          const extraChunks = [];
+          const extraMr = createConfiguredRecorder(currentStream);
+          const actualMime = extraMr.mimeType || profileSnapshot.mimeType;
+          extraMr.ondataavailable = (e) => { if (e.data && e.data.size > 0) extraChunks.push(e.data); };
+          extraMr.start(500);
+          const extraItem = { recorder: extraMr, stopTimer: null };
+          extraActiveRecorders.add(extraItem);
+          updateRecBadgeVisibility();
+          log(`🎬 Uruchamiam dodatkowy nagrywacz (${postRollMs / 1000}s)...`, 'ok');
+
+          extraItem.stopTimer = setTimeout(() => {
+            extraItem.stopTimer = null;
+            extraMr.onstop = async () => {
+              extraActiveRecorders.delete(extraItem);
+              updateRecBadgeVisibility();
+              await finalizeRecordedBlob({ chunks: extraChunks, profile: profileSnapshot, actualMime, label, confidencePct, screenshotUrl, actualPreSec: '0.0', trimStartSec: 0 });
+            };
+            try {
+              if (extraMr.state === 'recording') { try { extraMr.requestData(); } catch (e) {} extraMr.stop(); }
+              else { extraActiveRecorders.delete(extraItem); updateRecBadgeVisibility(); }
+            } catch (e) { extraActiveRecorders.delete(extraItem); updateRecBadgeVisibility(); }
+          }, postRollMs);
+        } catch (err) {
+          log('Błąd nagrywacza: ' + err.message, 'err');
+        }
+        return;
+      }
+
+      const chosenIdx = chosen.idx;
+      const slot = recSlots[chosenIdx];
+      const lockedMr = slot.recorder;
+      const actualMime = lockedMr.mimeType || profileSnapshot.mimeType;
+      const lockedChunks = slot.chunks;
+      slot.locked = true;
+      updateRecBadgeVisibility();
+
+      const trimStartSec = Math.max(0, (desiredStartTs - slot.startedAt) / 1000);
+      const actualPreBeforeEntry = Math.max(0, ((entryTimestamp || now) - slot.startedAt) / 1000).toFixed(1);
+      log(`🎬 Zachowuję cały ekran (od ${actualPreBeforeEntry}s przed wejściem [2] + ${postRollMs / 1000}s po potwierdzeniu)...`, 'ok');
+
+      slot.stopTimer = setTimeout(() => {
+        slot.stopTimer = null;
+        if (!lockedMr) { slot.locked = false; updateRecBadgeVisibility(); return; }
+        lockedMr.onstop = async () => {
+          slot.locked = false;
+          updateRecBadgeVisibility();
+          if (currentStream) startSlot(chosenIdx, false);
+          await finalizeRecordedBlob({
+            chunks: lockedChunks, profile: profileSnapshot, actualMime, label, confidencePct, screenshotUrl,
+            actualPreSec: isElectron && trimStartSec >= 1 ? `${preRollSec}.0` : actualPreBeforeEntry,
+            trimStartSec
+          });
+        };
+        try {
+          if (lockedMr.state === 'recording') { try { lockedMr.requestData(); } catch (e) {} lockedMr.stop(); }
+          else { slot.locked = false; updateRecBadgeVisibility(); if (currentStream) startSlot(chosenIdx, false); }
+        } catch (e) { slot.locked = false; updateRecBadgeVisibility(); }
+      }, postRollMs);
+    }
+
+    async function autoSaveOutput(videoBlob, existingVideoUrl, videoFilename, screenshotDataUrl, imgFilename, isNativeMp4H264, trimStartSec) {
+      if (isElectron) {
+        log(`💾 Zapisuję MP4 + zrzut ze środka na dysku (${videoFilename})...`);
+        try {
+          const binaryData = new Uint8Array(await videoBlob.arrayBuffer());
+          const res = await window.electronAPI.saveVideoMp4(videoFilename, binaryData, isNativeMp4H264, trimStartSec);
+          if (res.ok) log(`✅ Zapisano MP4: ${res.path}${res.trimmed ? ' (przycięto od -5s przed [2]!)' : ''}`, 'ok');
+          else log(`Błąd zapisu MP4: ${res.error}`, 'err');
+          await window.electronAPI.saveImagePng(imgFilename, screenshotDataUrl.split(',')[1]);
+        } catch (err) { log(`Błąd zapisu na dysk: ${err.message}`, 'err'); }
+        return;
+      }
+
+      // W trybie Localhost zapisujemy BEZPOŚREDNIO do Wideo\SylwesterTickerHunter (z konwersją FFmpeg -> prawdziwe .MP4 jeśli dostępna!)
+      if (window.location.protocol.startsWith('http')) {
+        try {
+          log(`💾 Zapisuję MP4 + wyśrodkowany zrzut przez lokalny serwer...`);
+          const vResp = await fetch('/api/save-video-mp4', {
+            method: 'POST',
+            headers: {
+              ...getCsrfHeaders(),
+              'Content-Type': 'application/octet-stream',
+              'X-STH-Filename': videoFilename,
+              'X-STH-Native-Mp4': isNativeMp4H264 ? '1' : '0',
+              'X-STH-Trim-Sec': String(Number(trimStartSec || 0).toFixed(2))
+            },
+            body: videoBlob
+          });
+          const vRes = vResp.ok ? await vResp.json() : null;
+          if (vRes && vRes.ok) {
+            log(`✅ Zapisano na dysku (${vRes.ext.toUpperCase()}): ${vRes.path}${vRes.converted ? ' (skonwertowano do H.264 MP4!)' : ''}`, 'ok');
+            if (vRes.needsFfmpeg) {
+              log('ℹ️ Aby przekonwertować także tryb zapasowy WebM na MP4 w Localhost, zainstaluj FFmpeg (np. Zbuduj_EXE.bat raz pobierze ffmpeg-static).', 'ok');
+            }
+          }
+          // Zapisz wyśrodkowany zrzut PNG obok filmu MP4
+          const pngBlob = await (await fetch(screenshotDataUrl)).blob();
+          await fetch('/api/save-image-png', {
+            method: 'POST',
+            headers: {
+              ...getCsrfHeaders(),
+              'Content-Type': 'application/octet-stream',
+              'X-STH-Filename': imgFilename
+            },
+            body: pngBlob
+          });
+          return;
+        } catch (err) {
+          log('Zapis przez serwer nie powiódł się, pobieram przez przeglądarkę: ' + err.message, 'err');
+        }
+      }
+
+      downloadQueue = downloadQueue.then(() => new Promise(resolve => {
+        triggerBrowserDownload(existingVideoUrl, videoFilename);
+        setTimeout(() => {
+          triggerBrowserDownload(screenshotDataUrl, imgFilename);
+          setTimeout(resolve, 450);
+        }, 450);
+      }));
+    }
+
+    async function openOutputFolder() {
+      if (isElectron) {
+        window.electronAPI.openOutputFolder();
+        return;
+      }
+      try {
+        await fetch('/api/open-output-folder', { headers: getCsrfHeaders() });
+      } catch (e) {}
+    }
+    function triggerBrowserDownload(url, filename) {
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    function addCaptureCard(item) {
+      captures.unshift(item);
+      document.getElementById('capturesCount').textContent = captures.length;
+      const grid = document.getElementById('capturesGrid');
+      if (captures.length === 1) grid.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'capture-card';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.style.cssText = 'font-size:0.84rem;font-weight:700;color:var(--accent)';
+      titleDiv.textContent = '🎉 ' + item.label;
+
+      const infoDiv = document.createElement('div');
+      infoDiv.style.cssText = 'font-size:0.72rem;color:var(--muted)';
+      infoDiv.textContent = `${item.timeStr} • Pewność: ${item.confidencePct}% • Przed [2]: ${item.preSec}s • ${item.sizeMb} MB`;
+
+      const vid = document.createElement('video');
+      vid.src = item.videoUrl;
+      vid.controls = true;
+      vid.playsInline = true;
+
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'btn-row';
+
+      const aVid = document.createElement('a');
+      aVid.href = item.videoUrl;
+      aVid.download = item.videoFilename;
+      aVid.style.textDecoration = 'none';
+      const bVid = document.createElement('button');
+      bVid.className = 'small primary';
+      bVid.textContent = `⬇️ Pobierz (.${item.ext})`;
+      aVid.appendChild(bVid);
+
+      const aImg = document.createElement('a');
+      aImg.href = item.screenshotUrl;
+      aImg.download = item.imgFilename;
+      aImg.style.textDecoration = 'none';
+      const bImg = document.createElement('button');
+      bImg.className = 'small';
+      bImg.textContent = '🖼️ Zrzut (.png)';
+      aImg.appendChild(bImg);
+
+      const bDel = document.createElement('button');
+      bDel.className = 'small danger btn-del-cap';
+      bDel.textContent = '🗑️';
+
+      rowDiv.appendChild(aVid);
+      rowDiv.appendChild(aImg);
+      rowDiv.appendChild(bDel);
+      card.appendChild(titleDiv);
+      card.appendChild(infoDiv);
+      card.appendChild(vid);
+      card.appendChild(rowDiv);
+
+      bDel.onclick = () => {
+        try { URL.revokeObjectURL(item.videoUrl); } catch (e) {}
+        captures = captures.filter(c => c !== item);
+        document.getElementById('capturesCount').textContent = captures.length;
+        card.remove();
+        if (captures.length === 0) {
+          grid.innerHTML = '<div style="color:var(--muted);font-size:0.83rem">Brak zapisanych nagrań.</div>';
+        }
+      };
+      grid.prepend(card);
+    }
+
+    function dismissAlert() { document.getElementById('alertBanner').classList.remove('show'); }
+
+    function playAlarmSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+        const ctx = sharedAudioCtx;
+        [880, 1174.66, 1318.5, 1760].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.38, ctx.currentTime + idx * 0.12 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.24);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.12);
+          osc.stop(ctx.currentTime + idx * 0.12 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    // ========= AUTO-UPDATER: LOKALNY (Pobrane\TVP 2 Update) + GITHUB RELEASES (HTTPS) =========
+    async function openUpdateFolder() {
+      try {
+        if (isElectron && window.electronAPI.openUpdateFolder) {
+          const p = await window.electronAPI.openUpdateFolder();
+          log(`📂 Otwarto folder aktualizacji: ${p} (wrzuć tam nowy .zip!)`, 'ok');
+          return;
+        }
+        const resp = await fetch('/api/open-update-folder', { headers: getCsrfHeaders() });
+        if (resp.ok) {
+          log('📂 Otwarto folder aktualizacji: Pobrane\\TVP 2 Update (wrzuć tam nowy .zip!).', 'ok');
+        }
+      } catch (e) {
+        log('Folder aktualizacji: Pobrane\\TVP 2 Update (wrzuć tam nowy plik .zip).', 'ok');
+      }
+    }
+
+    async function openGithubModal() {
+      document.getElementById('githubModal').classList.add('open');
+      document.getElementById('ghCurrentVer').textContent = 'v' + APP_VERSION;
+      try {
+        if (isElectron && window.electronAPI.getGithubRepo) {
+          const info = await window.electronAPI.getGithubRepo();
+          if (info.repo) document.getElementById('githubRepoInput').value = info.repo;
+          if (info.version) document.getElementById('ghCurrentVer').textContent = 'v' + info.version;
+        } else if (window.location.protocol.startsWith('http')) {
+          const resp = await fetch('/api/github-repo', { headers: getCsrfHeaders(), cache: 'no-store' });
+          if (resp.ok) {
+            const info = await resp.json();
+            if (info.repo) document.getElementById('githubRepoInput').value = info.repo;
+            if (info.version) document.getElementById('ghCurrentVer').textContent = 'v' + info.version;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function closeGithubModal() {
+      document.getElementById('githubModal').classList.remove('open');
+    }
+
+    async function saveGithubRepoSetting() {
+      const val = document.getElementById('githubRepoInput').value.trim();
+      const box = document.getElementById('ghStatusBox');
+      if (val && !REPO_SLUG_RE.test(val)) {
+        box.textContent = '❌ Nieprawidłowy format! Użyj formatu: uzytkownik/nazwa-repo (np. JanKowalski/sylwester-ticker-hunter-pro).';
+        box.style.color = '#fca5a5';
+        return;
+      }
+      try {
+        let res;
+        if (isElectron && window.electronAPI.setGithubRepo) {
+          res = await window.electronAPI.setGithubRepo(val);
+        } else {
+          const resp = await fetch('/api/github-repo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+            body: JSON.stringify({ repo: val })
+          });
+          res = await resp.json();
+        }
+        if (res && res.ok) {
+          box.textContent = val ? `✅ Zapisano repozytorium GitHub: ${val}. Kliknij „Sprawdź teraz”.` : '✅ Wyczyszczono repozytorium GitHub.';
+          box.style.color = '#4ade80';
+        } else {
+          box.textContent = '❌ ' + (res?.error || 'Błąd zapisu.');
+          box.style.color = '#fca5a5';
+        }
+      } catch (e) {
+        box.textContent = '❌ Błąd zapisu ustawień GitHub.';
+        box.style.color = '#fca5a5';
+      }
+    }
+
+    async function checkGithubUpdatesUI(silent = false) {
+      const repoVal = document.getElementById('githubRepoInput').value.trim() || DEFAULT_GITHUB_REPO;
+      const box = document.getElementById('ghStatusBox');
+      const btnInst = document.getElementById('btnInstallGhUpdate');
+      if (!silent) {
+        box.textContent = '⏳ Sprawdzam najnowsze wydanie na GitHub Releases (HTTPS)...';
+        box.style.color = '#7dd3fc';
+        btnInst.disabled = true;
+      }
+      try {
+        let info;
+        if (isElectron && window.electronAPI.checkGithubUpdate) {
+          info = await window.electronAPI.checkGithubUpdate(repoVal);
+        } else if (window.location.protocol.startsWith('http')) {
+          const qs = repoVal ? `?repo=${encodeURIComponent(repoVal)}` : '';
+          const resp = await fetch(`/api/github-check${qs}`, { headers: getCsrfHeaders(), cache: 'no-store' });
+          info = await resp.json();
+        } else {
+          return;
+        }
+
+        if (info && info.unconfigured) {
+          if (!silent) {
+            box.textContent = 'ℹ️ Podaj najpierw swoje repozytorium GitHub powyżej (lub opublikuj projekt skryptem Opublikuj_Na_GitHub.bat).';
+            box.style.color = '#94a3b8';
+          }
+          return;
+        }
+        if (!info || !info.ok) {
+          if (!silent) {
+            box.textContent = '❌ ' + (info?.error || 'Nie udało się sprawdzić GitHub (upewnij się, że istnieje przynajmniej jedno wydanie Release z tagiem v*).');
+            box.style.color = '#fca5a5';
+          }
+          return;
+        }
+
+        if (info.hasUpdate) {
+          box.textContent = `🎉 Dostępna nowa wersja na GitHub: ${info.latestTag} (obecna: v${info.currentVersion})! Kliknij poniżej, aby pobrać i zainstalować.`;
+          box.style.color = '#fde047';
+          btnInst.disabled = false;
+          log(`☁️ Dostępna aktualizacja GitHub: ${info.latestTag} (kliknij „☁️ Auto-Update GitHub” na górnym pasku)!`, 'hit');
+          if (silent) {
+            document.getElementById('alertText').textContent = `☁️ Nowa wersja ${info.latestTag} jest dostępna na GitHub! Kliknij „☁️ Auto-Update GitHub”, aby zaktualizować.`;
+            document.getElementById('alertBanner').classList.add('show');
+          }
+        } else if (!silent) {
+          box.textContent = `✅ Masz już najnowszą wersję (v${info.currentVersion} • GitHub: ${info.latestTag || 'brak nowszej'}).`;
+          box.style.color = '#4ade80';
+        }
+      } catch (e) {
+        if (!silent) {
+          box.textContent = '❌ Błąd połączenia z GitHub Releases.';
+          box.style.color = '#fca5a5';
+        }
+      }
+    }
+
+    async function installGithubUpdateNow() {
+      const repoVal = document.getElementById('githubRepoInput').value.trim() || DEFAULT_GITHUB_REPO;
+      const box = document.getElementById('ghStatusBox');
+      const btnInst = document.getElementById('btnInstallGhUpdate');
+      btnInst.disabled = true;
+      box.textContent = '⬇️ Pobieram aktualizację z GitHub (HTTPS + kontrola ZIP-Slip)...';
+      box.style.color = '#7dd3fc';
+      try {
+        let res;
+        if (isElectron && window.electronAPI.installGithubUpdate) {
+          res = await window.electronAPI.installGithubUpdate(repoVal);
+        } else {
+          const qs = repoVal ? `?repo=${encodeURIComponent(repoVal)}` : '';
+          const resp = await fetch(`/api/github-install${qs}`, { headers: getCsrfHeaders(), cache: 'no-store' });
+          res = await resp.json();
+        }
+        if (res && res.ok) {
+          box.textContent = `✅ Zainstalowano aktualizację ${res.latestTag || ''}! Przeładowuję...`;
+          box.style.color = '#4ade80';
+          if (!isElectron) {
+            setTimeout(() => {
+              window.location.href = `/?updatedFrom=${encodeURIComponent('GitHub ' + (res.latestTag || ''))}&v=${Date.now()}`;
+            }, 600);
+          }
+        } else {
+          box.textContent = '❌ ' + (res?.error || 'Nie udało się zainstalować aktualizacji.');
+          box.style.color = '#fca5a5';
+          btnInst.disabled = false;
+        }
+      } catch (e) {
+        box.textContent = '❌ Błąd podczas instalacji aktualizacji z GitHub.';
+        box.style.color = '#fca5a5';
+        btnInst.disabled = false;
+      }
+    }
+
+    function startAutoUpdateWatcher() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const updFrom = params.get('updatedFrom');
+        if (updFrom) {
+          log(`🔄 ZAKTUALIZOWANO AUTOMATYCZNIE (${updFrom}) — stare pliki .zip zostały usunięte!`, 'hit');
+          document.getElementById('alertText').textContent = `🔄 Aplikacja zaktualizowana automatycznie: ${updFrom}!`;
+          document.getElementById('alertBanner').classList.add('show');
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      } catch (e) {}
+
+      // Sprawdź GitHub Releases po cichu 3 sekundy po starcie (jeśli włączone i skonfigurowane)
+      setTimeout(() => {
+        if (document.getElementById('chkAutoGithubUpdate').checked) {
+          checkGithubUpdatesUI(true);
+        }
+      }, 3000);
+
+      // W trybie Localhost sprawdzaj /api/check-update co 4 sekundy (z tokenem CSRF!)
+      if (!isElectron && window.location.protocol.startsWith('http')) {
+        setInterval(async () => {
+          try {
+            const resp = await fetch('/api/check-update', { headers: getCsrfHeaders(), cache: 'no-store' });
+            if (!resp.ok) return;
+            const res = await resp.json();
+            if (res && res.updated) {
+              log(`🔄 Wykryto nową paczkę (${res.file}) w Pobrane\\TVP 2 Update! Przeładowuję...`, 'hit');
+              setTimeout(() => {
+                window.location.href = `/?updatedFrom=${encodeURIComponent(res.file)}&v=${Date.now()}`;
+              }, 600);
+            }
+          } catch (e) {}
+        }, 4000);
+      }
+    }
+
+    // ========= START =========
+    (async () => {
+      if (!isElectron && window.location.protocol.startsWith('http')) {
+        try {
+          const r = await fetch('/api/github-repo', { headers: getCsrfHeaders(), cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            serverHasFfmpeg = !!j.hasFfmpeg;
+          }
+        } catch (e) {}
+      }
+      await loadSavedData();
+      startAutoUpdateWatcher();
+      ensureTesseractScheduler().catch(e => log('Błąd startu OCR: ' + e.message, 'err'));
+      log('Sylwester Ticker Hunter PRO v1.0.0 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
+    })();
+  </script>
+</body>
+</html>

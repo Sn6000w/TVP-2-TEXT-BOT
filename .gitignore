@@ -1,0 +1,25 @@
+# Zależności i kompilacja
+node_modules/
+dist/
+build/
+out/
+
+# Nagrania, zrzuty i prywatne listy użytkownika
+*.mp4
+*.webm
+*.mkv
+*.avi
+*.png
+*.jpg
+moje_pozdrowienia*.txt
+
+# Sekrety, konfiguracja i logi
+.env
+.env.*
+*.enc
+*.key
+*.pem
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

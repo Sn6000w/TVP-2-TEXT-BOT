@@ -1,0 +1,128 @@
+name: Auto-Release (Full ZIP + Windows EXE)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-release-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release-zip:
+    name: 1. Security Scan & Publish Release ZIP
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan repository for leaked secrets / API keys
+        run: |
+          if grep -rnE '(AIza[0-9A-Za-z_-]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[0-9A-Za-z]{30,})'             --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist             --exclude='build-windows.yml' --exclude='github_publish.ps1'             --exclude='Opublikuj_Na_GitHub.bat' --exclude='Wydaj_Nowa_Wersje_GitHub.bat' . ; then
+            echo "SECURITY FAILURE: Potential secret/API key detected!"
+            exit 1
+          fi
+          echo "Secret scan PASSED (0 leaked keys)."
+
+      - name: Read version from package.json
+        id: ver
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="v${VER}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Preparing Release ${TAG}..."
+
+      - name: Package FULL Release ZIP (every project file)
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          ROOT="TVP-2-TEXT-BOT_v${VER}"
+          STAGE="dist/zip_staging/${ROOT}"
+          mkdir -p "${STAGE}/app" "${STAGE}/.github/workflows"
+
+          cp "app/index.html" "${STAGE}/app/index.html"
+          [ -f ".github/workflows/build-windows.yml" ] && cp ".github/workflows/build-windows.yml" "${STAGE}/.github/workflows/build-windows.yml"
+          [ -f ".github/dependabot.yml" ] && cp ".github/dependabot.yml" "${STAGE}/.github/dependabot.yml"
+
+          for f in main.js preload.js package.json server.ps1 updater.ps1 github_publish.ps1                    README.md SECURITY.md LICENSE .gitignore INSTRUKCJA.txt szablon_pozdrowien.txt                    Zbuduj_EXE.bat Uruchom_Teraz_Bez_Budowania.bat Aktualizuj_Teraz.bat                    Opublikuj_Na_GitHub.bat Wydaj_Nowa_Wersje_GitHub.bat; do
+            [ -f "$f" ] && cp "$f" "${STAGE}/${f}"
+          done
+
+          (cd dist/zip_staging && zip -r "../SylwesterTickerHunterPRO-v${VER}.zip" "${ROOT}")
+          ls -lh "dist/SylwesterTickerHunterPRO-v${VER}.zip"
+
+      - name: Create or update GitHub Release with FULL ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          ZIP_FILE="dist/SylwesterTickerHunterPRO-v${{ steps.ver.outputs.version }}.zip"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists - updating FULL ZIP asset..."
+            gh release upload "$TAG" "$ZIP_FILE" --clobber
+          else
+            echo "Creating new GitHub Release ${TAG}..."
+            gh release create "$TAG" "$ZIP_FILE"               --title "Sylwester Ticker Hunter PRO ${TAG}"               --generate-notes               --latest
+          fi
+
+  build-windows-exe:
+    name: 2. Build & Attach Windows EXE to Release
+    needs: release-zip
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --include=dev --no-fund
+
+      - name: Build Windows portable EXE (with safe fallback)
+        id: build_exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          npx electron-builder --win portable --x64 --publish never
+          if (Test-Path "dist\SylwesterTickerHunterPRO.exe") {
+            $sz = [Math]::Round((Get-Item "dist\SylwesterTickerHunterPRO.exe").Length / 1MB, 1)
+            Write-Host "Built portable EXE: dist\SylwesterTickerHunterPRO.exe ($sz MB)"
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO.exe" -Encoding ascii
+            exit 0
+          }
+          Write-Host "Portable NSIS failed - building win-unpacked fallback..."
+          npx electron-builder --win dir --x64 --publish never
+          if (Test-Path "dist\win-unpacked\SylwesterTickerHunterPRO.exe") {
+            $fallbackZip = "dist\SylwesterTickerHunterPRO-Windows-EXE-Portable.zip"
+            Compress-Archive -Path "dist\win-unpacked\*" -DestinationPath $fallbackZip -Force
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO-Windows-EXE-Portable.zip" -Encoding ascii
+            exit 0
+          }
+          Write-Error "Both portable and win-unpacked Electron builds failed!"
+          exit 1
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SylwesterTickerHunterPRO-Windows-v${{ needs.release-zip.outputs.version }}
+          path: ${{ steps.build_exe.outputs.asset }}
+
+      - name: Attach Windows EXE to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ needs.release-zip.outputs.tag }}" "${{ steps.build_exe.outputs.asset }}" --clobber
