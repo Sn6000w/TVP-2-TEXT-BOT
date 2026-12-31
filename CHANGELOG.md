@@ -4,6 +4,10 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.0.5 — 2026-12-31
+- Poprawka publikacji wydań w `.github/workflows/build-windows.yml`: jawne przekazanie `--repo "${{ github.repository }}"` we wszystkich komendach `gh release view/upload/create` oraz dodanie `shell: pwsh` przy dołączaniu `.exe`.
+- Uproszczenie pól `build` w `package.json` (usunięcie zbędnego `publish: null`).
+
 ## v1.0.0 — 2026-12-31
 - Pierwsze publiczne wydanie **TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO)**:
   - Nagrywanie całego ekranu w **MP4** z 2-slotowym buforem **Pre-Roll 5 s** (natywna kaskada `H.264 + AAC/Opus` lub konwersja przez wbudowany FFmpeg).

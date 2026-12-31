@@ -1,7 +1,7 @@
 {
     "name":  "tvp-2-text-bot",
-    "version":  "1.0.0",
-    "description":  "Sylwester Ticker Hunter PRO v1.0.0 (TVP-2-TEXT-BOT) - Guaranteed MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + Auto GitHub Releases",
+    "version":  "1.0.5",
+    "description":  "Sylwester Ticker Hunter PRO v1.0.5 (TVP-2-TEXT-BOT) - Guaranteed MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + Auto GitHub Releases",
     "main":  "main.js",
     "author":  "Sn6000w",
     "license":  "MIT",
@@ -40,7 +40,6 @@
                                 "app/**/*",
                                 "package.json"
                             ],
-                  "publish":  null,
                   "win":  {
                               "target":  [
                                              {
@@ -49,8 +48,7 @@
                                                               "x64"
                                                           ]
                                              }
-                                         ],
-                              "signAndEditExecutable":  false
+                                         ]
                           },
                   "portable":  {
                                    "artifactName":  "SylwesterTickerHunterPRO.exe"

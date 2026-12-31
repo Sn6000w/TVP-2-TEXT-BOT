@@ -8,7 +8,7 @@ if (-not (Test-Path $updateDir)) { New-Item -ItemType Directory -Path $updateDir
 
 $pkgPath = Join-Path $appDir "package.json"
 $savedRepo = "Sn6000w/TVP-2-TEXT-BOT"
-$curVer = "1.0.0"
+$curVer = "1.0.5"
 if (Test-Path $pkgPath) {
   try {
     $p = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -28,7 +28,7 @@ if ($zips.Count -gt 0 -and $zips[0].Length -ge 2000) {
   $zipToInstall = $zips[0].FullName
 } else {
   Write-Host ("[1/2] Sprawdzam najnowsze wydanie na GitHub (" + $savedRepo + ")...") -ForegroundColor Cyan
-  $hdr = @{ "User-Agent" = "TVP2-Text-Bot-Updater/1.0.0"; "Accept" = "application/vnd.github+json" }
+  $hdr = @{ "User-Agent" = "TVP2-Text-Bot-Updater/1.0.5"; "Accept" = "application/vnd.github+json" }
   try {
     $rel = Invoke-RestMethod -Uri ("https://api.github.com/repos/" + $savedRepo + "/releases/latest") -Headers $hdr -TimeoutSec 12
   } catch {

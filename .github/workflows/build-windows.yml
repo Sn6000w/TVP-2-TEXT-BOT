@@ -66,12 +66,12 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           ZIP_FILE="dist/SylwesterTickerHunterPRO-v${{ steps.ver.outputs.version }}.zip"
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release ${TAG} already exists - updating FULL ZIP asset..."
-            gh release upload "$TAG" "$ZIP_FILE" --clobber
+            gh release upload "$TAG" "$ZIP_FILE" --repo "${{ github.repository }}" --clobber
           else
             echo "Creating new GitHub Release ${TAG}..."
-            gh release create "$TAG" "$ZIP_FILE"               --title "Sylwester Ticker Hunter PRO ${TAG}"               --generate-notes               --latest
+            gh release create "$TAG" "$ZIP_FILE"               --repo "${{ github.repository }}"               --title "Sylwester Ticker Hunter PRO ${TAG}"               --generate-notes               --latest
           fi
 
   build-windows-exe:
@@ -122,7 +122,8 @@ jobs:
           path: ${{ steps.build_exe.outputs.asset }}
 
       - name: Attach Windows EXE to GitHub Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${{ needs.release-zip.outputs.tag }}" "${{ steps.build_exe.outputs.asset }}" --clobber
+          gh release upload "${{ needs.release-zip.outputs.tag }}" "${{ steps.build_exe.outputs.asset }}" --repo "${{ github.repository }}" --clobber

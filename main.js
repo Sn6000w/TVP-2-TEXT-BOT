@@ -16,7 +16,7 @@ try {
 
 const pkgJson = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')); }
-  catch (e) { return { version: '1.0.0', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
+  catch (e) { return { version: '1.0.5', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
 })();
 
 const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
@@ -123,7 +123,7 @@ function getCurrentAppVersion() {
   const activePath = getActiveIndexHtmlPath();
   const t = extractVersionTuple(activePath);
   if (t[0] > 0) return `${t[0]}.${t[1]}.${t[2]}`;
-  return pkgJson.version || '1.0.0';
+  return pkgJson.version || '1.0.5';
 }
 
 async function deleteFileWithRetry(filePath, retries = 3) {
@@ -262,7 +262,7 @@ function httpsGetJson(urlStr, redirectsLeft = 3) {
 
     const req = https.get(parsed, {
       headers: {
-        'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.0.0',
+        'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.0.5',
         'Accept': 'application/vnd.github+json'
       },
       timeout: 8000
@@ -297,7 +297,7 @@ function httpsDownloadFile(urlStr, destPath, redirectsLeft = 5) {
     if (!allowedHosts.includes(parsed.hostname)) return reject(new Error(`Niedozwolony host: ${parsed.hostname}`));
 
     const req = https.get(parsed, {
-      headers: { 'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.0.0' },
+      headers: { 'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.0.5' },
       timeout: 20000
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
@@ -379,7 +379,7 @@ function createWindow() {
     minWidth: 1060,
     minHeight: 720,
     backgroundColor: '#080c15',
-    title: 'Sylwester Ticker Hunter PRO v1.0.0 – Hardened Edition',
+    title: 'Sylwester Ticker Hunter PRO v1.0.5 – Hardened Edition',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
