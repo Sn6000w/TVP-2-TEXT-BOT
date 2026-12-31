@@ -52,11 +52,12 @@ jobs:
           mkdir -p "${STAGE}/app" "${STAGE}/.github/workflows"
 
           cp "app/index.html" "${STAGE}/app/index.html"
+          [ -d "assets" ] && cp -r "assets" "${STAGE}/assets"
           [ -f ".github/workflows/build-windows.yml" ] && cp ".github/workflows/build-windows.yml" "${STAGE}/.github/workflows/build-windows.yml"
           [ -f ".github/dependabot.yml" ] && cp ".github/dependabot.yml" "${STAGE}/.github/dependabot.yml"
 
           for f in main.js preload.js package.json server.ps1 updater.ps1 github_publish.ps1 \
-                   README.md SECURITY.md LICENSE .gitignore INSTRUKCJA.txt szablon_pozdrowien.txt \
+                   README.md CHANGELOG.md SECURITY.md LICENSE .gitignore INSTRUKCJA.txt szablon_pozdrowien.txt \
                    Zbuduj_EXE.bat Uruchom_Teraz_Bez_Budowania.bat Aktualizuj_Teraz.bat \
                    Opublikuj_Na_GitHub.bat Wydaj_Nowa_Wersje_GitHub.bat; do
             [ -f "$f" ] && cp "$f" "${STAGE}/${f}"

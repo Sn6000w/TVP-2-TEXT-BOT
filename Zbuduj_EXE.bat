@@ -2,9 +2,9 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 chcp 65001 >nul
-title Budowanie SylwesterTickerHunterPRO.exe (v1.1.5)
+title Budowanie SylwesterTickerHunterPRO.exe (v1.2.0)
 echo ==================================================================
-echo   TVP-2-TEXT-BOT (v1.1.5) - BUDOWANIE PLIKU .EXE
+echo   TVP-2-TEXT-BOT (v1.2.0) - BUDOWANIE PLIKU .EXE
 echo ==================================================================
 echo.
 

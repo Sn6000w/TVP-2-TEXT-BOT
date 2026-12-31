@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!--STH_CSRF_META-->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self';" />
-  <title>Sylwester Ticker Hunter PRO v1.1.5 – TVP2 Górny Pasek + Złote Logo 2</title>
+  <title>Sylwester Ticker Hunter PRO v1.2.0 – TVP2 Górny Pasek + Złote Logo 2</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -409,7 +409,7 @@
     <div class="brand">
       <span style="font-size:1.55rem">🎆</span>
       <div>
-        <h1>Sylwester Ticker Hunter PRO v1.1.5 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
+        <h1>Sylwester Ticker Hunter PRO v1.2.0 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
         <div style="font-size:0.74rem;color:var(--muted)">Prawdziwe rozciąganie per-wpis 1.95x + wyostrzanie 3x3 • Detektor 2D złotego „2” • Konsensus wielu klatek • Pre-Roll 5s MP4</div>
       </div>
     </div>
@@ -713,7 +713,7 @@
         <button class="small" onclick="closeGithubModal()">Zamknij</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">
-        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.1.5</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
+        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.2.0</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
       </div>
       <label class="field">
         Repozytorium GitHub (format: <code>TwojNick/nazwa-repo</code>):
@@ -736,7 +736,7 @@
 
   <script>
     // ========= BEZPIECZEŃSTWO (CSRF, HTTPS, SZYFROWANIE KLUCZA, OCHRONA PRZED WYCIEKIEM) =========
-    const APP_VERSION = '1.1.5';
+    const APP_VERSION = '1.2.0';
     const DEFAULT_GITHUB_REPO = 'Sn6000w/TVP-2-TEXT-BOT';
     const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
     const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // limit 2 MB
@@ -4101,7 +4101,7 @@
       await loadSavedData();
       startAutoUpdateWatcher();
       ensureTesseractScheduler().catch(e => log('Błąd startu OCR: ' + e.message, 'err'));
-      log('Sylwester Ticker Hunter PRO v1.1.5 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
+      log('Sylwester Ticker Hunter PRO v1.2.0 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
     })();
   </script>
 </body>

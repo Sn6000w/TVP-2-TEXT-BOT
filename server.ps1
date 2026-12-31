@@ -141,7 +141,7 @@ function Get-CurrentAppVersion {
       if ($head -match 'PRO\s+v(\d+\.\d+(?:\.\d+)?)') { return $Matches[1] }
     } catch {}
   }
-  return "1.1.5"
+  return "1.2.0"
 }
 
 function Compare-SemVer([string]$A, [string]$B) {
@@ -206,7 +206,7 @@ function Invoke-ZipAutoUpdate {
       return @{ updated = $false; error = "Brak prawidlowego index.html w paczce ZIP." }
     }
 
-    # Wykryj wspolny folder glowny w ZIP (np. SylwesterTickerHunterPRO_v1.1.5/ lub repo-tag/)
+    # Wykryj wspolny folder glowny w ZIP (np. SylwesterTickerHunterPRO_v1.2.0/ lub repo-tag/)
     $topFolders = @($fileEntries | ForEach-Object {
       $parts = $_.Norm.Split("/")
       if ($parts.Length -gt 1) { $parts[0] } else { "" }
@@ -271,7 +271,7 @@ function Invoke-GithubReleaseCheck([string]$RepoOverride) {
   if (-not $repo) { return @{ ok = $false; unconfigured = $true; currentVersion = $curVer } }
 
   try {
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.1.5"; "Accept" = "application/vnd.github+json" }
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.2.0"; "Accept" = "application/vnd.github+json" }
     $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -TimeoutSec 8
     $tag = [string]$rel.tag_name
     $hasUpdate = (Compare-SemVer $tag $curVer) -gt 0
@@ -303,7 +303,7 @@ function Invoke-GithubReleaseInstall([string]$RepoOverride) {
     }
     $safeTag = ($info.latestTag -replace '[^A-Za-z0-9._-]', '_')
     $dlPath = Join-Path $updateDir "GitHub_Update_$safeTag.zip"
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.1.5" }
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.2.0" }
     $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri $info.zipUrl -Headers $headers -OutFile $dlPath -TimeoutSec 25
     $res = Invoke-ZipAutoUpdate
     return @{ ok = [bool]$res.updated; updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag }
@@ -423,7 +423,7 @@ if (-not $listener) {
 
 $ffStatus = if ($script:FfmpegPath) { "AKTYWNY (100% MP4 H.264!)" } else { "Natywny MP4 przegladarki (zbuduj EXE lub zainstaluj ffmpeg dla konwersji WebM->MP4)" }
 Write-Host "==================================================================" -ForegroundColor Cyan
-Write-Host " Sylwester Ticker Hunter PRO v1.1.5 (Hardened): $prefix" -ForegroundColor Green
+Write-Host " Sylwester Ticker Hunter PRO v1.2.0 (Hardened): $prefix" -ForegroundColor Green
 Write-Host " FFmpeg MP4: $ffStatus" -ForegroundColor Yellow
 Write-Host " Folder nagran: $videosDir" -ForegroundColor Cyan
 Write-Host " Folder aktualizacji: $updateDir" -ForegroundColor Magenta

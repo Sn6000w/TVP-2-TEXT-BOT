@@ -4,6 +4,11 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.2.0 — 2026-12-31
+- Dodanie pliku **`CHANGELOG.md`** do repozytorium i paczki wydania.
+- Nowa struktura **`README.md`** wzorowana na nowoczesnych projektach open-source: baner repozytorium, badge'e w `assets/badges/*.png`, przycisk pobierania, tabela narzędzi, sekcje FAQ oraz instrukcja instalacji.
+- Uporządkowanie opisu i kroków w `.github/workflows/build-windows.yml`.
+
 ## v1.1.5 — 2026-12-31
 - Rozbudowa potoku budowania Windows `.exe` w `.github/workflows/build-windows.yml` o 3-stopniową procedurę kompilacji, zmienne `WIN_CSC_LINK` i `DEBUG: 'electron-builder'` oraz czytelniejsze łamanie linii w poleceniach shell.
 - Aktualizacja `Zbuduj_EXE.bat` i `package.json` pod rozszerzony proces pakowania.
