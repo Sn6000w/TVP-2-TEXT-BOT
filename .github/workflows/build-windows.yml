@@ -26,7 +26,10 @@ jobs:
 
       - name: Scan repository for leaked secrets / API keys
         run: |
-          if grep -rnE '(AIza[0-9A-Za-z_-]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[0-9A-Za-z]{30,})'             --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist             --exclude='build-windows.yml' --exclude='github_publish.ps1'             --exclude='Opublikuj_Na_GitHub.bat' --exclude='Wydaj_Nowa_Wersje_GitHub.bat' . ; then
+          if grep -rnE '(AIza[0-9A-Za-z_-]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[0-9A-Za-z]{30,})' \
+            --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist \
+            --exclude='build-windows.yml' --exclude='github_publish.ps1' \
+            --exclude='Opublikuj_Na_GitHub.bat' --exclude='Wydaj_Nowa_Wersje_GitHub.bat' . ; then
             echo "SECURITY FAILURE: Potential secret/API key detected!"
             exit 1
           fi
@@ -52,7 +55,10 @@ jobs:
           [ -f ".github/workflows/build-windows.yml" ] && cp ".github/workflows/build-windows.yml" "${STAGE}/.github/workflows/build-windows.yml"
           [ -f ".github/dependabot.yml" ] && cp ".github/dependabot.yml" "${STAGE}/.github/dependabot.yml"
 
-          for f in main.js preload.js package.json server.ps1 updater.ps1 github_publish.ps1                    README.md SECURITY.md LICENSE .gitignore INSTRUKCJA.txt szablon_pozdrowien.txt                    Zbuduj_EXE.bat Uruchom_Teraz_Bez_Budowania.bat Aktualizuj_Teraz.bat                    Opublikuj_Na_GitHub.bat Wydaj_Nowa_Wersje_GitHub.bat; do
+          for f in main.js preload.js package.json server.ps1 updater.ps1 github_publish.ps1 \
+                   README.md SECURITY.md LICENSE .gitignore INSTRUKCJA.txt szablon_pozdrowien.txt \
+                   Zbuduj_EXE.bat Uruchom_Teraz_Bez_Budowania.bat Aktualizuj_Teraz.bat \
+                   Opublikuj_Na_GitHub.bat Wydaj_Nowa_Wersje_GitHub.bat; do
             [ -f "$f" ] && cp "$f" "${STAGE}/${f}"
           done
 
@@ -71,7 +77,11 @@ jobs:
             gh release upload "$TAG" "$ZIP_FILE" --repo "${{ github.repository }}" --clobber
           else
             echo "Creating new GitHub Release ${TAG}..."
-            gh release create "$TAG" "$ZIP_FILE"               --repo "${{ github.repository }}"               --title "Sylwester Ticker Hunter PRO ${TAG}"               --generate-notes               --latest
+            gh release create "$TAG" "$ZIP_FILE" \
+              --repo "${{ github.repository }}" \
+              --title "Sylwester Ticker Hunter PRO ${TAG}" \
+              --generate-notes \
+              --latest
           fi
 
   build-windows-exe:
@@ -80,6 +90,8 @@ jobs:
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      WIN_CSC_LINK: ''
+      DEBUG: 'electron-builder'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -92,27 +104,41 @@ jobs:
       - name: Install dependencies
         run: npm install --include=dev --no-fund
 
-      - name: Build Windows portable EXE (with safe fallback)
+      - name: Build Windows portable EXE (3-tier guaranteed build)
         id: build_exe
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          npx electron-builder --win portable --x64 --publish never
+          Write-Host "=== [TRY 1/3] electron-builder portable (x64, no code signing) ==="
+          npx --no-install electron-builder --win portable --x64 --publish never
           if (Test-Path "dist\SylwesterTickerHunterPRO.exe") {
             $sz = [Math]::Round((Get-Item "dist\SylwesterTickerHunterPRO.exe").Length / 1MB, 1)
-            Write-Host "Built portable EXE: dist\SylwesterTickerHunterPRO.exe ($sz MB)"
+            Write-Host "[OK] Built portable EXE: dist\SylwesterTickerHunterPRO.exe ($sz MB)"
             Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO.exe" -Encoding ascii
             exit 0
           }
-          Write-Host "Portable NSIS failed - building win-unpacked fallback..."
-          npx electron-builder --win dir --x64 --publish never
+
+          Write-Host "=== [TRY 2/3] electron-builder dir fallback ==="
+          npx --no-install electron-builder --win dir --x64 --publish never
           if (Test-Path "dist\win-unpacked\SylwesterTickerHunterPRO.exe") {
-            $fallbackZip = "dist\SylwesterTickerHunterPRO-Windows-EXE-Portable.zip"
+            $fallbackZip = "dist\SylwesterTickerHunterPRO-Windows-EXE.zip"
             Compress-Archive -Path "dist\win-unpacked\*" -DestinationPath $fallbackZip -Force
-            Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO-Windows-EXE-Portable.zip" -Encoding ascii
+            Write-Host "[OK] Built dir fallback: $fallbackZip"
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO-Windows-EXE.zip" -Encoding ascii
             exit 0
           }
-          Write-Error "Both portable and win-unpacked Electron builds failed!"
+
+          Write-Host "=== [TRY 3/3] Official @electron/packager (zero winCodeSign / zero NSIS) ==="
+          npx --no-install electron-packager . SylwesterTickerHunterPRO --platform=win32 --arch=x64 --out=dist/packaged --overwrite --ignore="^/(dist|\.git|\.github)"
+          if (Test-Path "dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe") {
+            $packZip = "dist\SylwesterTickerHunterPRO-Windows-EXE.zip"
+            Compress-Archive -Path "dist\packaged\SylwesterTickerHunterPRO-win32-x64\*" -DestinationPath $packZip -Force
+            Write-Host "[OK] Built @electron/packager EXE bundle: $packZip"
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "asset=dist/SylwesterTickerHunterPRO-Windows-EXE.zip" -Encoding ascii
+            exit 0
+          }
+
+          Write-Error "All 3 Windows EXE build methods failed!"
           exit 1
 
       - name: Upload EXE artifact

@@ -10,7 +10,7 @@ Projekt **Sylwester Ticker Hunter PRO** jest aplikacją w 100% lokalną (bez zew
    * W trybie Localhost klucz jest szyfrowany lokalnie przez **Web Crypto API (AES-GCM 256-bit)**.
    * Klucz jest przesyłany do API Google wyłącznie przez szyfrowany nagłówek HTTPS **`x-goog-api-key`** (nigdy w URL `?key=...`) i automatycznie maskowany w logach błędów.
 3. **Ochrona serwera Localhost (`server.ps1`):**
-   * Nasłuch wyłącznie na interfejsie lokalnym `127.4.0.1`.
+   * Nasłuch wyłącznie na interfejsie lokalnym `127.4.1.1`.
    * Per-sesyjny kryptograficzny token **CSRF/Auth (`X-STH-Token`)** + ścisła walidacja `Host` i `Origin` (brak wildcard CORS `*`) + **Rate Limiting**.
 4. **Nagłówki bezpieczeństwa i tryb produkcyjny:**
    * Ścisła polityka **Content-Security-Policy (CSP)**, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`.

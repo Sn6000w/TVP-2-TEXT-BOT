@@ -4,6 +4,10 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.1.5 — 2026-12-31
+- Rozbudowa potoku budowania Windows `.exe` w `.github/workflows/build-windows.yml` o 3-stopniową procedurę kompilacji, zmienne `WIN_CSC_LINK` i `DEBUG: 'electron-builder'` oraz czytelniejsze łamanie linii w poleceniach shell.
+- Aktualizacja `Zbuduj_EXE.bat` i `package.json` pod rozszerzony proces pakowania.
+
 ## v1.1.0 — 2026-12-31
 - Naprawione uruchamianie **FFmpeg** w `server.ps1` dla ścieżek Windows zawierających spacje (bezpośrednie wywołanie `& $script:FfmpegPath @argsList`) oraz dodany limit rozmiaru pliku wideo (600 MB).
 - Dynamiczny odczyt wersji z `package.json` w `server.ps1` oraz bezpieczniejsze nadpisywanie pliku aktualizacji w `main.js` (`fs.renameSync` z fallbackiem `copyFileSync`).

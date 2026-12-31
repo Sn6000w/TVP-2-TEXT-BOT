@@ -1,7 +1,7 @@
 {
     "name":  "tvp-2-text-bot",
-    "version":  "1.1.0",
-    "description":  "Sylwester Ticker Hunter PRO v1.1.0 (TVP-2-TEXT-BOT) - Full Line-by-Line Audited MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + Auto GitHub Releases",
+    "version":  "1.1.5",
+    "description":  "Sylwester Ticker Hunter PRO v1.1.5 (TVP-2-TEXT-BOT) - Full Line-by-Line Audited MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + Auto GitHub Releases",
     "main":  "main.js",
     "author":  "Sn6000w",
     "license":  "MIT",
@@ -15,14 +15,16 @@
                     "start":  "electron .",
                     "build-exe":  "electron-builder --win portable --x64 --publish never",
                     "build-dir":  "electron-builder --win dir --x64 --publish never",
-                    "audit-sec":  "npm audit --audit-level=high"
+                    "audit-sec":  "npm audit --audit-level=high",
+                    "build-fallback":  "electron-packager . SylwesterTickerHunterPRO --platform=win32 --arch=x64 --out=dist/packaged --overwrite"
                 },
     "dependencies":  {
                          "ffmpeg-static":  "5.2.0"
                      },
     "devDependencies":  {
                             "electron":  "32.2.5",
-                            "electron-builder":  "24.13.3"
+                            "electron-builder":  "25.1.8",
+                            "@electron/packager":  "17.1.2"
                         },
     "build":  {
                   "appId":  "pl.sn6000w.tvp2textbot",
@@ -48,7 +50,8 @@
                                                               "x64"
                                                           ]
                                              }
-                                         ]
+                                         ],
+                              "signAndEditExecutable":  false
                           },
                   "portable":  {
                                    "artifactName":  "SylwesterTickerHunterPRO.exe"

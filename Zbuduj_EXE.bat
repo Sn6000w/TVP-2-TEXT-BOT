@@ -2,9 +2,9 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 chcp 65001 >nul
-title Budowanie SylwesterTickerHunterPRO.exe (v1.1.0)
+title Budowanie SylwesterTickerHunterPRO.exe (v1.1.5)
 echo ==================================================================
-echo   TVP-2-TEXT-BOT (v1.1.0) - BUDOWANIE PLIKU .EXE
+echo   TVP-2-TEXT-BOT (v1.1.5) - BUDOWANIE PLIKU .EXE
 echo ==================================================================
 echo.
 
@@ -20,10 +20,11 @@ if %errorlevel% neq 0 (
 taskkill /F /IM SylwesterTickerHunterPRO.exe >nul 2>nul
 set NODE_ENV=
 set CSC_IDENTITY_AUTO_DISCOVERY=false
+set WIN_CSC_LINK=
 
 if exist "dist" rmdir /s /q "dist" >nul 2>nul
 
-echo [1/2] Instalowanie Electron 32, FFmpeg-static i electron-builder...
+echo [1/2] Instalowanie Electron 32, FFmpeg-static, electron-builder 25 i @electron/packager...
 call npm install --include=dev --no-audit --no-fund
 if %errorlevel% neq 0 (
     echo [BLAD] npm install nie powiodl sie. Sprawdz internet lub antywirusa.
@@ -33,7 +34,7 @@ if %errorlevel% neq 0 (
 
 echo.
 echo [2/2] Kompilowanie SylwesterTickerHunterPRO.exe (x64)...
-call npx electron-builder --win portable --x64 --publish never
+call npx --no-install electron-builder --win portable --x64 --publish never
 if exist "dist\SylwesterTickerHunterPRO.exe" (
     echo.
     echo [SUKCES] Gotowy plik: dist\SylwesterTickerHunterPRO.exe
@@ -42,15 +43,15 @@ if exist "dist\SylwesterTickerHunterPRO.exe" (
     exit /b 0
 )
 
-echo [UWAGA] Tryb portable zablokowany przez system - buduje tryb zapasowy win-unpacked...
-call npx electron-builder --win dir --x64 --publish never
-if exist "dist\win-unpacked\SylwesterTickerHunterPRO.exe" (
-    echo [SUKCES] Gotowy plik: dist\win-unpacked\SylwesterTickerHunterPRO.exe
-    start "" "dist\win-unpacked"
+echo [INFO] Probuje niezawodny tryb zapasowy (@electron/packager)...
+call npx --no-install electron-packager . SylwesterTickerHunterPRO --platform=win32 --arch=x64 --out=dist\packaged --overwrite
+if exist "dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe" (
+    echo [SUKCES] Gotowy plik: dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe
+    start "" "dist\packaged\SylwesterTickerHunterPRO-win32-x64"
     pause
     exit /b 0
 )
 
-echo [BLAD] Budowa nie powiodla sie. Mozesz tez pobrac gotowy .EXE z GitHub Releases!
+echo [BLAD] Budowa nie powiodla sie. Pobierz gotowy .EXE z GitHub Releases!
 pause
 exit /b 1

@@ -1,4 +1,4 @@
-TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v1.1.0)
+TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v1.1.5)
 Repozytorium GitHub: https://github.com/Sn6000w/TVP-2-TEXT-BOT
 ===================================================================
 
@@ -8,12 +8,12 @@ CO JEST JUZ GOTOWE OD REKI (ZERO RECZNEJ KONFIGURACJI):
 2. NAPRAWIONY `Opublikuj_Na_GitHub.bat`:
    - Nacisnij ENTER (adres https://github.com/Sn6000w/TVP-2-TEXT-BOT.git jest juz domyslny!).
    - Gdy GitHub zglosi, ze repozytorium ma stare pliki (fetch first),
-     skrypt sam zapyta [T/n] -> nacisnij ENTER, a wypchnie czysta wersje v1.1.0!
+     skrypt sam zapyta [T/n] -> nacisnij ENTER, a wypchnie czysta wersje v1.1.5!
    - Za ~2-3 minuty w zakladce Releases (https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases)
-     pojawia sie automatycznie: SylwesterTickerHunterPRO.exe + SylwesterTickerHunterPRO-v1.1.0.zip!
+     pojawia sie automatycznie: SylwesterTickerHunterPRO.exe + SylwesterTickerHunterPRO-v1.1.5.zip!
 3. NAPRAWIONY `Aktualizuj_Teraz.bat` (czysty skrypt `updater.ps1` bez bledow cmd.exe):
    - Aktualizuje KAZDY plik projektu z Pobrane\TVP 2 Update LUB z GitHub Releases
      i automatycznie kasuje stare .zip!
 4. KOLEJNE AKTUALIZACJE NA GITHUB:
-   - Kliknij `Wydaj_Nowa_Wersje_GitHub.bat`, wpisz nowy numer (np. 1.1.5),
+   - Kliknij `Wydaj_Nowa_Wersje_GitHub.bat`, wpisz nowy numer (np. 1.2.0),
      a GitHub sam opublikuje nowe .EXE i .ZIP w Releases!
