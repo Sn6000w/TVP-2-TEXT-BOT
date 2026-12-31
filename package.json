@@ -1,4 +1,4 @@
-﻿{
+{
     "name":  "tvp-2-text-bot",
     "version":  "7.2.1",
     "description":  "Sylwester Ticker Hunter PRO v7.2 (TVP-2-TEXT-BOT) - Guaranteed MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + GitHub Auto-Updater",
@@ -21,7 +21,7 @@
                          "ffmpeg-static":  "5.2.0"
                      },
     "devDependencies":  {
-                            "electron":  "32.2.5",
+                            "electron":  "45.8.2",
                             "electron-builder":  "24.13.3"
                         },
     "build":  {
