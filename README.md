@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/version.png" alt="Wersja v1.3.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/version.png" alt="Wersja v1.3.5" height="32"/></a>
 <a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.electronjs.org/"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/electron.png" alt="Electron v32 + FFmpeg" height="32"/></a>
 <a href="https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases"><img src="https://raw.githubusercontent.com/Sn6000w/TVP-2-TEXT-BOT/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -41,20 +41,18 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 - **Precyzyjne granice `[2] … [2]` i zero fałszywych alarmów** — Auto-Lock odcina złote linie obramowania paska TVP2, a detektor 2D wykrywa wyłącznie prawdziwe złote logo `2`. Bot dopasowuje wyłącznie Twój cały wpis z weryfikacją imion i nazw miejscowości.
 - **Małe i duże czcionki, polskie znaki (`ĄĆĘŁŃÓŚŹŻ`) i wykrzykniki (`!`)** — normalizacja pionowego gradientu TVP2 wiersz po wierszu, skalowanie małych okien aż do `5.5x`, pełna niezależność od wielkości liter (`DUŻE` = `małe`) oraz obsługa wykrzykników (`!`).
 - **Własna lista fraz i import `.TXT`** — domyślna lista jest pusta; wpisujesz własne pozdrowienia lub przeciągasz plik `.txt` (UTF-8 / Windows-1250, 1 linia = 1 pełny SMS, komentarze `#` są automatycznie pomijane).
-- **Wbudowany Auto-Updater (GitHub Releases + folder lokalny)** — sprawdza nowe wydania przez `HTTPS`, weryfikuje paczki pod kątem **ZIP-Slip**, aktualizuje wszystkie pliki projektu (w tym ikony i grafiki) i automatycznie usuwa stare `.zip`.
+- **W pełni automatyczne aktualizacje (GitHub Releases + `Pobrane\TVP 2 #1 - Updates`)** — aplikacja sama sprawdza nowe wydania przez `HTTPS`, weryfikuje paczki pod kątem **ZIP-Slip** oraz wersji (`nowa > obecna`), aktualizuje pliki w miejscu bez tworzenia dodatkowych folderów i przeładowuje się automatycznie.
 - **Prywatność i bezpieczeństwo** — opcjonalny klucz Gemini API jest szyfrowany lokalnie (**Windows DPAPI** w `.exe` / **AES-GCM 256-bit** w Localhost), wysyłany wyłącznie w nagłówku `x-goog-api-key` przez `HTTPS / TLS 1.2+` i nigdy nie trafia do repozytorium Git.
 
 ---
 
-## Skrypty i narzędzia w paczce
+## Uruchamianie z paczki ZIP
 
 | Plik | Funkcja | Co robi |
 | :--- | :--- | :--- |
-| `Uruchom_Teraz_Bez_Budowania.bat` | **Start na Localhost** | Uruchamia aplikację od razu bez instalacji Node.js (z zapisem MP4 i PNG) |
-| `Zbuduj_EXE.bat` | **Budowa `.exe`** | Kompiluje samodzielny plik `SylwesterTickerHunterPRO.exe` z ikoną i FFmpeg |
-| `Aktualizuj_Teraz.bat` | **Auto-Updater 1-klik** | Aktualizuje wszystkie pliki z GitHub Releases lub `Pobrane\TVP 2 Update` |
-| `Opublikuj_Na_GitHub.bat` | **Publikacja GitHub** | Skanuje sekrety i wysyła kod (UTF-8 bez BOM) na repozytorium |
-| `Wydaj_Nowa_Wersje_GitHub.bat` | **Nowe wydanie** | Podbija wersję w plikach i uruchamia automatyczny Release (`.exe` + `.zip`) |
+| `Uruchom_Teraz_Bez_Budowania.bat` | **Start na Localhost** | Uruchamia aplikację od razu bez instalacji Node.js (z zapisem MP4, PNG i auto-update) |
+| `server.ps1` | **Lokalny serwer** | Bezpieczny serwer `127.0.0.1` (`CSRF`, `CSP`, `FFmpeg`, automatyczna aktualizacja w tle) |
+| `szablon_pozdrowien.txt` | **Szablon `.TXT`** | Przykładowa lista fraz gotowa do zaimportowania |
 
 **Obsługiwane źródła transmisji:** TVP VOD (Chrome, Edge, Opera, Firefox), cały ekran Windows 10/11, wbudowany Symulator TVP2 1:1.
 
@@ -64,7 +62,7 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 
 1. Pobierz najnowszą wersję ze strony **[Releases](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)**:
    - gotowy plik **`SylwesterTickerHunterPRO.exe`** (zawiera wbudowany FFmpeg i ikonę — wystarczy uruchomić), **albo**
-   - pełną paczkę **`SylwesterTickerHunterPRO-v1.3.0.zip`** (rozpakuj i uruchom **`Uruchom_Teraz_Bez_Budowania.bat`**).
+   - pełną paczkę **`SylwesterTickerHunterPRO-v1.3.5.zip`** (rozpakuj i uruchom **`Uruchom_Teraz_Bez_Budowania.bat`**).
 2. Wpisz własne pozdrowienia w prawej kolumnie (lub przeciągnij plik `.txt`).
 3. Kliknij **CAŁY EKRAN (TVP VOD – 1 klik)**, upewnij się, że żółta ramka obejmuje górny pasek TVP2, i naciśnij **START SKANOWANIA**.
 
@@ -74,8 +72,8 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 
 ## Nowe wersje i aktualizacje
 
-- **Nowe wersje:** zawsze dostępne w zakładce **[Releases](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)**. Kliknij **Auto-Update GitHub** w aplikacji albo uruchom **`Aktualizuj_Teraz.bat`** — pobierze najnowszą paczkę przez `HTTPS`, zweryfikuje archiwum (`ZIP-Slip`), zaktualizuje pliki i usunie stare archiwa `.zip`.
-- **Aktualizacja offline:** wrzuć pobrany plik `.zip` do folderu `Pobrane\TVP 2 Update` — aplikacja zainstaluje go automatycznie i usunie zużyte archiwum.
+- **Nowe wersje:** zawsze dostępne w zakładce **[Releases](https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest)**. Aplikacja **sama pobiera i instaluje** nowsze wydanie przez `HTTPS` (przez katalog tymczasowy systemu — bez tworzenia dodatkowych folderów), weryfikuje `ZIP-Slip` i przeładowuje się automatycznie.
+- **Aktualizacja z pliku:** jeśli wrzucisz nowszą paczkę `.zip` do folderu `Pobrane\TVP 2 #1 - Updates`, aplikacja wykryje ją i zaktualizuje się automatycznie.
 
 <details>
 <summary><b>Chcesz samodzielnie zbudować plik <code>.exe</code> na swoim komputerze?</b></summary>
@@ -83,8 +81,8 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 <br/>
 
 1. Zainstaluj bezpłatny **[Node.js LTS](https://nodejs.org/)** (v22 lub v24).
-2. Rozpakuj paczkę i uruchom **`Zbuduj_EXE.bat`**.
-3. Gotowy plik pojawi się w `dist\SylwesterTickerHunterPRO.exe` (lub w trybie zapasowym `dist\packaged\SylwesterTickerHunterPRO-win32-x64\SylwesterTickerHunterPRO.exe`).
+2. W folderze projektu uruchom `npm install`, a następnie `npm run build-exe`.
+3. Gotowy plik pojawi się w `dist\SylwesterTickerHunterPRO.exe`.
 
 </details>
 
@@ -97,7 +95,7 @@ Wykrywa dokładnie Twój wpis między złotymi logo `2`, zapisuje cały ekran w 
 
 <br/>
 
-Projekt jest **w 100% otwarty** — cały kod źródłowy (`app/index.html`, `main.js`, `server.ps1`, `updater.ps1`) można przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem open-source bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing), Windows SmartScreen lub niektóre skanery heurystyczne mogą wyświetlić ostrzeżenie przed nieznanym wydawcą. W razie potrzeby możesz korzystać z wersji Localhost (`Uruchom_Teraz_Bez_Budowania.bat`) albo zbudować `.exe` samodzielnie z kodu źródłowego.
+Projekt jest **w 100% otwarty** — cały kod źródłowy (`app/index.html`, `main.js`, `server.ps1`) można przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem open-source bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing), Windows SmartScreen lub niektóre skanery heurystyczne mogą wyświetlić ostrzeżenie przed nieznanym wydawcą. W razie potrzeby możesz korzystać z wersji Localhost (`Uruchom_Teraz_Bez_Budowania.bat`) albo zbudować `.exe` samodzielnie z kodu źródłowego.
 
 </details>
 

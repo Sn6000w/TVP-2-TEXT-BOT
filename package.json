@@ -1,7 +1,7 @@
 {
   "name": "tvp-2-text-bot",
-  "version": "1.3.0",
-  "description": "TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v1.3.0) - Automatyczne nagrywanie MP4 (Pre-Roll 5s), zrzut PNG na środku (50%), hybrydowy OCR PL + Gemini AI (3.x) oraz Auto-Update z GitHub Releases.",
+  "version": "1.3.5",
+  "description": "TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v1.3.5) - Automatyczne nagrywanie MP4 (Pre-Roll 5s), zrzut PNG na środku (50%), hybrydowy OCR PL + Gemini AI (3.x) oraz automatyczne aktualizacje z GitHub Releases.",
   "main": "main.js",
   "author": "Sn6000w",
   "license": "MIT",

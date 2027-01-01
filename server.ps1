@@ -12,9 +12,8 @@ $rootFull = [System.IO.Path]::GetFullPath($RootDir)
 $rootFullPrefix = $rootFull.TrimEnd('\') + '\'
 $downloadsDir = Join-Path $env:USERPROFILE "Downloads"
 $videosDir = Join-Path (Join-Path $env:USERPROFILE "Videos") "SylwesterTickerHunter"
-$updateDir = Join-Path $downloadsDir "TVP 2 Update"
+$updateDir = Join-Path $downloadsDir "TVP 2 #1 - Updates"
 $faviconPath = Join-Path (Join-Path $appBaseDir "assets") "tvp2_bot.ico"
-if (-not (Test-Path $updateDir)) { New-Item -ItemType Directory -Path $updateDir -Force | Out-Null }
 if (-not (Test-Path $videosDir)) { New-Item -ItemType Directory -Path $videosDir -Force | Out-Null }
 
 function Write-Utf8NoBom([string]$FilePath, [string]$Text) {
@@ -163,7 +162,7 @@ function Get-CurrentAppVersion {
       if ($head -match 'PRO\s+v(\d+\.\d+(?:\.\d+)?)') { return $Matches[1] }
     } catch {}
   }
-  return "1.3.0"
+  return "1.3.5"
 }
 
 function Compare-SemVer([string]$A, [string]$B) {
@@ -176,37 +175,45 @@ function Compare-SemVer([string]$A, [string]$B) {
   return 0
 }
 
-# PELNY ZIP-Slip-bezpieczny Auto-Updater: aktualizuje KAZDY plik projektu (README.md, .github/workflows/*, app/index.html, .bat, server.ps1, main.js itd.) i zachowuje githubRepo!
-function Invoke-ZipAutoUpdate {
-  Remove-LegacyInstalledFolder
+# Automatyczny Auto-Updater (ZIP-Slip-safe): zero dodatkowych podfolderow, aktualizuje tylko gdy wersja ZIP > obecna
+function Invoke-ZipAutoUpdate([string]$ZipPathOverride = "") {
+  $zips = @()
+  $newest = $null
+  $newestSig = ""
+  if ($ZipPathOverride) {
+    if (-not (Test-Path $ZipPathOverride -PathType Leaf)) { return @{ updated = $false } }
+    $newest = Get-Item $ZipPathOverride
+    $newestSig = "override|$($newest.Length)|$($newest.LastWriteTimeUtc.Ticks)"
+  } else {
+    if (-not (Test-Path $updateDir)) { return @{ updated = $false } }
+    $zips = @(Get-ChildItem -Path $updateDir -Filter "*.zip" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+    if ($zips.Count -eq 0) { return @{ updated = $false } }
 
-  $zips = Get-ChildItem -Path $updateDir -Filter "*.zip" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
-  if (-not $zips -or $zips.Count -eq 0) { return @{ updated = $false } }
-
-  $freshZips = @()
-  foreach ($z in $zips) {
-    $sig = "$($z.Name)|$($z.Length)|$($z.LastWriteTimeUtc.Ticks)"
-    if ($script:ProcessedZips.Contains($sig)) {
-      $null = Remove-FileWithRetry $z.FullName 1
-    } elseif ($z.Length -ge 2000 -and $z.Length -le 26214400) {
-      $freshZips += @{ File = $z; Sig = $sig }
+    $freshZips = @()
+    foreach ($z in $zips) {
+      $sig = "$($z.Name)|$($z.Length)|$($z.LastWriteTimeUtc.Ticks)"
+      if (-not $script:ProcessedZips.Contains($sig) -and $z.Length -ge 2000 -and $z.Length -le 26214400) {
+        $freshZips += @{ File = $z; Sig = $sig }
+      }
     }
+    if ($freshZips.Count -eq 0) { return @{ updated = $false } }
+
+    $newest = $freshZips[0].File
+    $newestSig = $freshZips[0].Sig
+    $sz1 = $newest.Length
+    Start-Sleep -Milliseconds 350
+    $newest.Refresh()
+    if ($newest.Length -ne $sz1) { return @{ updated = $false; pending = $true } }
   }
-  if ($freshZips.Count -eq 0) { return @{ updated = $false } }
 
-  $newest = $freshZips[0].File
-  $newestSig = $freshZips[0].Sig
-  $sz1 = $newest.Length
-  Start-Sleep -Milliseconds 350
-  $newest.Refresh()
-  if ($newest.Length -ne $sz1) { return @{ updated = $false; pending = $true } }
-
+  $curVerNow = Get-CurrentAppVersion
   $savedRepoBefore = Get-ConfiguredGithubRepo
   $zipArc = $null
   try {
     $zipArc = [System.IO.Compression.ZipFile]::OpenRead($newest.FullName)
     $totalBytes = 0L
     $hasValidIndex = $false
+    $zipVer = ""
     $fileEntries = @()
 
     foreach ($entry in $zipArc.Entries) {
@@ -225,7 +232,15 @@ function Invoke-ZipAutoUpdate {
         try { $sampleHtml = $sr.ReadToEnd() } finally { $sr.Close() }
         if ($sampleHtml -match 'Sylwester Ticker Hunter' -or $sampleHtml -match 'sth-csrf') {
           $hasValidIndex = $true
+          if (-not $zipVer -and $sampleHtml -match 'PRO\s+v(\d+\.\d+(?:\.\d+)?)') { $zipVer = $Matches[1] }
         }
+      }
+      if (($entry.Name -ieq "version.json" -or $entry.Name -ieq "package.json") -and $entry.Length -lt 65536 -and -not $zipVer) {
+        $srV = New-Object System.IO.StreamReader($entry.Open(), [System.Text.Encoding]::UTF8)
+        try {
+          $jo = ($srV.ReadToEnd() -replace "^\uFEFF", "") | ConvertFrom-Json
+          if ($jo.version -and ([string]$jo.version -match '^\d+\.\d+(?:\.\d+)?$')) { $zipVer = [string]$jo.version }
+        } catch {} finally { $srV.Close() }
       }
       $fileEntries += @{ Entry = $entry; Norm = $norm }
     }
@@ -235,7 +250,12 @@ function Invoke-ZipAutoUpdate {
       return @{ updated = $false; error = "Brak prawidlowego index.html w paczce ZIP." }
     }
 
-    # Wykryj wspolny folder glowny w ZIP (np. TVP-2-TEXT-BOT_v1.3.0/ lub repo-tag/)
+    if ($zipVer -and ((Compare-SemVer $zipVer $curVerNow) -le 0)) {
+      $null = $script:ProcessedZips.Add($newestSig)
+      return @{ updated = $false; skippedOlder = $true; version = $zipVer }
+    }
+
+    # Wykryj wspolny folder glowny w ZIP i rozpakuj bezposrednio do katalogu aplikacji (bez dodatkowych podfolderow)
     $topFolders = @($fileEntries | ForEach-Object {
       $parts = $_.Norm.Split("/")
       if ($parts.Length -gt 1) { $parts[0] } else { "" }
@@ -271,7 +291,6 @@ function Invoke-ZipAutoUpdate {
     $zipArc.Dispose()
     $zipArc = $null
 
-    # Przywroc zapisane githubRepo uzytkownika, jesli nowa paczka miala puste pole
     if ($savedRepoBefore -and -not (Get-ConfiguredGithubRepo)) {
       $null = Set-ConfiguredGithubRepo $savedRepoBefore
     }
@@ -282,15 +301,16 @@ function Invoke-ZipAutoUpdate {
     }
 
     $deletedCount = 0
-    foreach ($z in $zips) {
-      $sig = "$($z.Name)|$($z.Length)|$($z.LastWriteTimeUtc.Ticks)"
-      $null = $script:ProcessedZips.Add($sig)
-      if (Remove-FileWithRetry $z.FullName 3) { $deletedCount++ }
+    if (-not $ZipPathOverride) {
+      foreach ($z in $zips) {
+        $sig = "$($z.Name)|$($z.Length)|$($z.LastWriteTimeUtc.Ticks)"
+        $null = $script:ProcessedZips.Add($sig)
+        if (Remove-FileWithRetry $z.FullName 3) { $deletedCount++ }
+      }
     }
-    Remove-LegacyInstalledFolder
 
-    Write-Host "[AUTO-UPDATE] Zaktualizowano $updatedFilesCount plikow (w tym README/kod/.bat) z $($newest.Name) i usunieto $deletedCount .zip!" -ForegroundColor Green
-    return @{ updated = $true; file = $newest.Name; filesUpdated = $updatedFilesCount; cleaned = $deletedCount }
+    Write-Host "[AUTO-UPDATE] Zaktualizowano $updatedFilesCount plikow z $($newest.Name) (v$zipVer)." -ForegroundColor Green
+    return @{ updated = $true; file = $newest.Name; version = $zipVer; filesUpdated = $updatedFilesCount; cleaned = $deletedCount }
   } catch {
     if ($zipArc) { try { $zipArc.Dispose() } catch {} }
     $null = $script:ProcessedZips.Add($newestSig)
@@ -327,27 +347,31 @@ function Invoke-GithubReleaseCheck([string]$RepoOverride) {
 function Invoke-GithubReleaseInstall([string]$RepoOverride) {
   $info = Invoke-GithubReleaseCheck $RepoOverride
   if (-not $info.ok) { return $info }
+  if (-not $info.hasUpdate) { return @{ ok = $true; updated = $false; skippedOlder = $true; latestTag = $info.latestTag } }
   if (-not $info.zipUrl) { return @{ ok = $false; error = "Wydanie na GitHub nie posiada pliku .zip." } }
 
+  $dlPath = $null
+  $dlPart = $null
   try {
     $uri = [Uri]$info.zipUrl
     $allowedHosts = @("github.com", "api.github.com", "codeload.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
     if ($uri.Scheme -ne "https" -or ($allowedHosts -notcontains $uri.Host)) {
       return @{ ok = $false; error = "Odrzucono niedozwolony adres pobierania." }
     }
-    $safeTag = ($info.latestTag -replace '[^A-Za-z0-9._-]', '_')
-    $dlPath = Join-Path $updateDir "GitHub_Update_$safeTag.zip"
+    $dlPath = Join-Path ([System.IO.Path]::GetTempPath()) ("tvp1_gh_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + ".zip")
     $dlPart = "$dlPath.part"
     $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/$($info.currentVersion)" }
     $ProgressPreference = 'SilentlyContinue'
     if (Test-Path $dlPart) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
     Invoke-WebRequest -UseBasicParsing -Uri $info.zipUrl -Headers $headers -OutFile $dlPart -TimeoutSec 25
     Move-Item -Path $dlPart -Destination $dlPath -Force
-    $res = Invoke-ZipAutoUpdate
-    return @{ ok = [bool]$res.updated; updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag; error = $res.error }
+    $res = Invoke-ZipAutoUpdate $dlPath
+    return @{ ok = [bool]($res.updated -or $res.skippedOlder); updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag; error = $res.error }
   } catch {
-    if ($dlPart -and (Test-Path $dlPart)) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
     return @{ ok = $false; error = "Blad pobierania aktualizacji z GitHub." }
+  } finally {
+    if ($dlPart -and (Test-Path $dlPart)) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
+    if ($dlPath -and (Test-Path $dlPath)) { Remove-Item -Path $dlPath -Force -ErrorAction SilentlyContinue }
   }
 }
 

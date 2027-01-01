@@ -4,6 +4,12 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.3.5 — 2027-01-01
+- **Oczyszczenie repozytorium i ciche automatyczne aktualizacje:**
+  - Usunięto zbędne skrypty pomocnicze z repozytorium (`Opublikuj_Na_GitHub.bat`, `Wydaj_Nowa_Wersje_GitHub.bat`, `github_publish.ps1`, `Aktualizuj_Teraz.bat`, `updater.ps1`, `Zbuduj_EXE.bat`, `INSTRUKCJA.txt`) — w paczce zostają wyłącznie potrzebne pliki aplikacji i launcher `Uruchom_Teraz_Bez_Budowania.bat`.
+  - Przełączono lokalny folder aktualizacji na **`Pobrane\TVP 2 #1 - Updates`** — bez automatycznego tworzenia dodatkowych podfolderów ani zbędnych katalogów.
+  - Wdrożono **w pełni automatyczną aktualizację w tle** (sprawdzenie 3 s po starcie + co 15 min): nowe wydanie z GitHub Releases jest pobierane bezpośrednio do katalogu tymczasowego systemu (`os.tmpdir()` / `GetTempPath()`), weryfikowane (`ZIP-Slip`, rozmiar, wersja `>` obecna), instalowane w miejscu i usuwane natychmiast po aktualizacji.
+
 ## v1.3.0 — 2027-01-01
 - **Pełny audyt kodu linijka po linijce i naprawa publikacji GitHub Releases (`.EXE` + `.ZIP`):**
   - Naprawiono główną przyczynę błędów GitHub Actions: skrypty `github_publish.ps1`, `server.ps1` i `updater.ps1` zapisywały `package.json` z nagłówkiem **UTF-8 BOM (`EF BB BF`)** przez `Set-Content -Encoding UTF8` (PowerShell 5.1), co zatrzymywało `app-builder.exe` błędem `readObjectStart`. Wszystkie zapisy używają teraz czystego UTF-8 bez BOM (`UTF8Encoding($false)`).

@@ -6,7 +6,7 @@
   <!--STH_CSRF_META-->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self';" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ec4899'/%3E%3Cstop offset='52%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='none' stroke='rgba(255,255,255,0.35)' stroke-width='1.5'/%3E%3Crect x='8' y='29' width='48' height='6' rx='3' fill='rgba(250,204,21,0.45)'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='38' font-weight='900' fill='%23ffffff'%3E2%3C/text%3E%3C/svg%3E" />
-  <title>Sylwester Ticker Hunter PRO v1.3.0 – TVP2 Górny Pasek + Złote Logo 2</title>
+  <title>Sylwester Ticker Hunter PRO v1.3.5 – TVP2 Górny Pasek + Złote Logo 2</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -410,7 +410,7 @@
     <div class="brand">
       <span style="font-size:1.55rem">🎆</span>
       <div>
-        <h1>Sylwester Ticker Hunter PRO v1.3.0 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
+        <h1>Sylwester Ticker Hunter PRO v1.3.5 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
         <div style="font-size:0.74rem;color:var(--muted)">Prawdziwe rozciąganie per-wpis 1.95x + wyostrzanie 3x3 • Detektor 2D złotego „2” • Konsensus wielu klatek • Pre-Roll 5s MP4</div>
       </div>
     </div>
@@ -715,7 +715,7 @@
         <button class="small" onclick="closeGithubModal()">Zamknij</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">
-        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.3.0</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
+        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.3.5</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczna aktualizacja bez dodatkowych folderów.
       </div>
       <label class="field">
         Repozytorium GitHub (format: <code>TwojNick/nazwa-repo</code>):
@@ -725,7 +725,7 @@
         </div>
       </label>
       <div id="ghStatusBox" style="margin-top:10px;padding:10px;background:#0a1020;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;color:var(--muted)">
-        Wpisz swoje repozytorium GitHub (lub użyj skryptu <code>Opublikuj_Na_GitHub.bat</code>, który uzupełni je automatycznie) i kliknij „Sprawdź teraz”.
+        Wpisz swoje repozytorium GitHub (domyślnie <code>Sn6000w/TVP-2-TEXT-BOT</code>) i kliknij „Sprawdź teraz”. Nowe wersje instalują się automatycznie.
       </div>
       <div class="btn-row" style="margin-top:12px;justify-content:flex-end">
         <button onclick="checkGithubUpdatesUI(false)">🔍 Sprawdź teraz</button>
@@ -738,7 +738,7 @@
 
   <script>
     // ========= BEZPIECZEŃSTWO (CSRF, HTTPS, SZYFROWANIE KLUCZA, OCHRONA PRZED WYCIEKIEM) =========
-    const APP_VERSION = '1.3.0';
+    const APP_VERSION = '1.3.5';
     const DEFAULT_GITHUB_REPO = 'Sn6000w/TVP-2-TEXT-BOT';
     const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
     const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // limit 2 MB
@@ -3842,7 +3842,7 @@
             videoSavedOk = true;
             log(`✅ Zapisano na dysku (${vRes.ext.toUpperCase()}): ${vRes.path}${vRes.converted ? ' (skonwertowano do H.264 MP4!)' : ''}`, 'ok');
             if (vRes.needsFfmpeg) {
-              log('ℹ️ Aby przekonwertować także tryb zapasowy WebM na MP4 w Localhost, zainstaluj FFmpeg (np. Zbuduj_EXE.bat raz pobierze ffmpeg-static).', 'ok');
+              log('ℹ️ Aby przekonwertować także tryb zapasowy WebM na MP4 w Localhost, zainstaluj FFmpeg (lub użyj gotowego pliku .EXE).', 'ok');
             }
           } else {
             log(`Zapis wideo przez serwer nie powiódł się (${vRes?.error || 'HTTP ' + vResp.status}) — pobieram przez przeglądarkę.`, 'err');
@@ -3995,7 +3995,7 @@
       } catch (e) {}
     }
 
-    // ========= AUTO-UPDATER: LOKALNY (Pobrane\TVP 2 Update) + GITHUB RELEASES (HTTPS) =========
+    // ========= AUTO-UPDATER: LOKALNY (Pobrane\TVP 2 #1 - Updates) + GITHUB RELEASES (HTTPS) =========
     async function openUpdateFolder() {
       try {
         if (isElectron && window.electronAPI.openUpdateFolder) {
@@ -4005,10 +4005,10 @@
         }
         const resp = await fetch('/api/open-update-folder', { headers: getCsrfHeaders() });
         if (resp.ok) {
-          log('📂 Otwarto folder aktualizacji: Pobrane\\TVP 2 Update (wrzuć tam nowy .zip!).', 'ok');
+          log('📂 Otwarto folder aktualizacji: Pobrane\\TVP 2 #1 - Updates (wrzuć tam nowy .zip!).', 'ok');
         }
       } catch (e) {
-        log('Folder aktualizacji: Pobrane\\TVP 2 Update (wrzuć tam nowy plik .zip).', 'ok');
+        log('Folder aktualizacji: Pobrane\\TVP 2 #1 - Updates (wrzuć tam nowy plik .zip).', 'ok');
       }
     }
 
@@ -4094,7 +4094,7 @@
 
         if (info && info.unconfigured) {
           if (!silent) {
-            box.textContent = 'ℹ️ Podaj najpierw swoje repozytorium GitHub powyżej (lub opublikuj projekt skryptem Opublikuj_Na_GitHub.bat).';
+            box.textContent = 'ℹ️ Podaj najpierw repozytorium GitHub powyżej (np. Sn6000w/TVP-2-TEXT-BOT).';
             box.style.color = '#94a3b8';
           }
           return;
@@ -4108,14 +4108,15 @@
         }
 
         if (info.hasUpdate) {
-          box.textContent = `🎉 Dostępna nowa wersja na GitHub: ${info.latestTag} (obecna: v${info.currentVersion})! Kliknij poniżej, aby pobrać i zainstalować.`;
+          box.textContent = `🎉 Dostępna nowa wersja na GitHub: ${info.latestTag} (obecna: v${info.currentVersion})! Pobieram i instaluję...`;
           box.style.color = '#fde047';
           btnInst.disabled = false;
-          log(`☁️ Dostępna aktualizacja GitHub: ${info.latestTag} (kliknij „☁️ Auto-Update GitHub” na górnym pasku)!`, 'hit');
-          if (silent) {
-            document.getElementById('alertText').textContent = `☁️ Nowa wersja ${info.latestTag} jest dostępna na GitHub! Kliknij „☁️ Auto-Update GitHub”, aby zaktualizować.`;
-            document.getElementById('alertBanner').classList.add('show');
+          if (silent && document.getElementById('chkAutoGithubUpdate').checked && (isElectron || window.location.protocol.startsWith('http'))) {
+            log(`🔄 Wykryto nową wersję ${info.latestTag} na GitHub — aktualizuję automatycznie...`, 'hit');
+            await installGithubUpdateNow(true);
+            return;
           }
+          log(`☁️ Dostępna aktualizacja GitHub: ${info.latestTag} (kliknij „☁️ Auto-Update GitHub” na górnym pasku)!`, 'hit');
         } else if (!silent) {
           box.textContent = `✅ Masz już najnowszą wersję (v${info.currentVersion} • GitHub: ${info.latestTag || 'brak nowszej'}).`;
           box.style.color = '#4ade80';
@@ -4128,7 +4129,7 @@
       }
     }
 
-    async function installGithubUpdateNow() {
+    async function installGithubUpdateNow(silent = false) {
       const repoVal = document.getElementById('githubRepoInput').value.trim();
       const box = document.getElementById('ghStatusBox');
       const btnInst = document.getElementById('btnInstallGhUpdate');
@@ -4144,7 +4145,7 @@
           const resp = await fetch(`/api/github-install${qs}`, { headers: getCsrfHeaders(), cache: 'no-store' });
           res = await resp.json();
         }
-        if (res && res.ok) {
+        if (res && res.ok && res.updated) {
           box.textContent = `✅ Zainstalowano aktualizację ${res.latestTag || ''}! Przeładowuję...`;
           box.style.color = '#4ade80';
           if (!isElectron) {
@@ -4152,14 +4153,21 @@
               window.location.href = `/?updatedFrom=${encodeURIComponent('GitHub ' + (res.latestTag || ''))}&v=${Date.now()}`;
             }, 600);
           }
+        } else if (res && res.skippedOlder) {
+          box.textContent = `✅ Masz już najnowszą wersję (v${APP_VERSION}).`;
+          box.style.color = '#4ade80';
         } else {
-          box.textContent = '❌ ' + (res?.error || 'Nie udało się zainstalować aktualizacji.');
-          box.style.color = '#fca5a5';
+          if (!silent) {
+            box.textContent = '❌ ' + (res?.error || 'Nie udało się zainstalować aktualizacji.');
+            box.style.color = '#fca5a5';
+          }
           btnInst.disabled = false;
         }
       } catch (e) {
-        box.textContent = '❌ Błąd podczas instalacji aktualizacji z GitHub.';
-        box.style.color = '#fca5a5';
+        if (!silent) {
+          box.textContent = '❌ Błąd podczas instalacji aktualizacji z GitHub.';
+          box.style.color = '#fca5a5';
+        }
         btnInst.disabled = false;
       }
     }
@@ -4176,12 +4184,17 @@
         }
       } catch (e) {}
 
-      // Sprawdź GitHub Releases po cichu 3 sekundy po starcie (jeśli włączone i skonfigurowane)
+      // Sprawdź i zainstaluj aktualizację z GitHub Releases automatycznie (3 s po starcie + co 15 min)
       setTimeout(() => {
         if (document.getElementById('chkAutoGithubUpdate').checked) {
           checkGithubUpdatesUI(true);
         }
       }, 3000);
+      setInterval(() => {
+        if (document.getElementById('chkAutoGithubUpdate').checked) {
+          checkGithubUpdatesUI(true);
+        }
+      }, 15 * 60 * 1000);
 
       // W trybie Localhost sprawdzaj /api/check-update co 4 sekundy (z tokenem CSRF!)
       if (!isElectron && window.location.protocol.startsWith('http')) {
@@ -4191,7 +4204,7 @@
             if (!resp.ok) return;
             const res = await resp.json();
             if (res && res.updated) {
-              log(`🔄 Wykryto nową paczkę (${res.file}) w Pobrane\\TVP 2 Update! Przeładowuję...`, 'hit');
+              log(`🔄 Wykryto nową paczkę (${res.file}) w Pobrane\\TVP 2 #1 - Updates! Przeładowuję...`, 'hit');
               setTimeout(() => {
                 window.location.href = `/?updatedFrom=${encodeURIComponent(res.file)}&v=${Date.now()}`;
               }, 600);

@@ -4,7 +4,7 @@ Projekt **TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO)** jest aplikacją działa
 
 ## Zastosowane zabezpieczenia
 
-1. **Brak sekretów w kodzie i repozytorium Git:** kod nie zawiera żadnych kluczy API ani prywatnych list fraz. Skrypty `Opublikuj_Na_GitHub.bat`, `Wydaj_Nowa_Wersje_GitHub.bat` oraz **GitHub Actions** automatycznie skanują repozytorium pod kątem potencjalnych wycieków kluczy przed każdym wydaniem.
+1. **Brak sekretów w kodzie i repozytorium Git:** kod nie zawiera żadnych kluczy API ani prywatnych list fraz. **GitHub Actions** automatycznie skanuje repozytorium pod kątem potencjalnych wycieków kluczy przed każdym wydaniem.
 2. **Szyfrowanie i ochrona klucza Gemini API użytkownika:**
    - Każdy użytkownik wpisuje własny klucz Google Gemini API.
    - W wersji `.EXE` klucz jest szyfrowany natywnie przez system Windows (**DPAPI / Electron `safeStorage`**).
@@ -21,7 +21,7 @@ Projekt **TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO)** jest aplikacją działa
 5. **Walidacja wejścia, czysty DOM i ochrona przed ZIP-Slip:**
    - Dane użytkownika i treści z paska są renderowane wyłącznie przez bezpieczne API DOM (`textContent`).
    - Import `.txt` jest ograniczony do rozszerzenia `.txt`, maks. **2 MB**, 5000 linii i 300 znaków w linii (linie komentarzy `#` są pomijane).
-   - Auto-Updater (`updater.ps1`, `server.ps1`, `main.js`) weryfikuje każdą ścieżkę w `.zip` przed wypakowaniem (ochrona **ZIP-Slip** z kontrolą segmentów `..` i separatora katalogu), wymusza **HTTPS**, dozwolone hosty GitHub, poprawność pliku `index.html` aplikacji oraz atomowe pobieranie (`.part` → `.zip`).
+   - Auto-Updater (`server.ps1`, `main.js`) weryfikuje każdą ścieżkę w `.zip` przed wypakowaniem (ochrona **ZIP-Slip** z kontrolą segmentów `..` i separatora katalogu), wymusza **HTTPS**, dozwolone hosty GitHub, poprawność pliku `index.html` aplikacji, wersję nowszą od zainstalowanej oraz atomowe pobieranie (`.part` → `.zip`) w katalogu tymczasowym systemu.
 6. **Skanowanie zależności i integralności w CI:** **GitHub Actions** uruchamia skan sekretów, walidację `package.json` (JSON bez UTF-8 BOM), `node --check`, parser PowerShell, `npm audit --omit=dev --audit-level=high` oraz **Dependabot** (`npm` + `github-actions`).
 
 ## Zgłaszanie podatności

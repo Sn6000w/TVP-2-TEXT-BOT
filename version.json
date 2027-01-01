@@ -1,7 +1,7 @@
 {
-  "version": "1.3.0",
-  "tag": "v1.3.0",
-  "download_url": "https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest/download/SylwesterTickerHunterPRO-v1.3.0.zip",
-  "exe_url": "https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest/download/SylwesterTickerHunterPRO.exe",
-  "changelog": "Wydanie v1.3.0: spójna historia wersji od v1.0.0 do v1.3.0, naprawiony build GitHub Actions (.EXE + .ZIP bez błędu UTF-8 BOM), odblokowane grafiki w .gitignore, nowa ikona i oprawa wizualna w stylu YT-Nexus-Hub, migracja Gemini AI do modeli 3.5 Flash-Lite / 3.6 Flash / 3.8 Flash (thinkingLevel + filtrowanie myśli), naprawa CSP dla zrzutów PNG na Localhost, poprawiony fallback FFmpeg i ochrona ZIP-Slip/path-prefix."
+  "version": "1.3.5",
+  "tag": "v1.3.5",
+  "download_url": "https://github.com/Sn6000w/TVP-2-TEXT-BOT/releases/latest/download/SylwesterTickerHunterPRO-v1.3.5.zip",
+  "release_date": "2027-01-01",
+  "changelog": "Wydanie v1.3.5: oczyszczone repozytorium (bez zbędnych skryptów publikacji .bat/.ps1), w pełni automatyczne aktualizacje w tle z GitHub Releases oraz folderu Pobrane\\TVP 2 #1 - Updates (bez tworzenia dodatkowych folderów i bez pętli przeładowań)."
 }

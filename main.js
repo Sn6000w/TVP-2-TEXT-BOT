@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, desktopCapturer, session, powerSaveBlocker,
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
+const os = require('os');
 const { spawn } = require('child_process');
 
 let ffmpegPath = null;
@@ -16,9 +17,9 @@ try {
 
 const pkgJson = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8').replace(/^\uFEFF/, '')); }
-  catch (e) { return { version: '1.3.0', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
+  catch (e) { return { version: '1.3.5', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
 })();
-const APP_VER = pkgJson.version || '1.3.0';
+const APP_VER = pkgJson.version || '1.3.5';
 const USER_AGENT = `SylwesterTickerHunterPRO-Updater/${APP_VER}`;
 const MAX_VIDEO_BYTES = 600 * 1024 * 1024;
 
@@ -39,9 +40,7 @@ function getOutputDir() {
 }
 
 function getUpdateDir() {
-  const upDir = path.join(app.getPath('downloads'), 'TVP 2 Update');
-  if (!fs.existsSync(upDir)) fs.mkdirSync(upDir, { recursive: true });
-  return upDir;
+  return path.join(app.getPath('downloads'), 'TVP 2 #1 - Updates');
 }
 
 function getLiveAppDir() {
@@ -140,13 +139,6 @@ async function deleteFileWithRetry(filePath, retries = 3) {
   return false;
 }
 
-function cleanupOldInstalledSubfolder(upDir) {
-  const legacyDir = path.join(upDir, '_Zainstalowane');
-  if (fs.existsSync(legacyDir)) {
-    try { fs.rmSync(legacyDir, { recursive: true, force: true }); } catch (e) {}
-  }
-}
-
 // ZIP-Slip-safe selective extraction via PowerShell ZipFile (only extracts validated index.html!)
 function extractSafeIndexHtmlFromZip(zipPath, outHtmlPath) {
   return new Promise((resolve, reject) => {
@@ -156,6 +148,7 @@ $zip = [System.IO.Compression.ZipFile]::OpenRead($env:STH_ZIP)
 try {
   $totalSize = 0L
   $targetEntry = $null
+  $zipVer = ''
   foreach ($entry in $zip.Entries) {
     $norm = $entry.FullName.Replace('\\', '/')
     $segs = $norm -split '/'
@@ -170,96 +163,136 @@ try {
     if ($leaf -ieq 'index.html' -and $entry.Length -ge 2000 -and -not $targetEntry) {
       $targetEntry = $entry
     }
+    if (($leaf -ieq 'version.json' -or $leaf -ieq 'package.json') -and $entry.Length -lt 65536 -and -not $zipVer) {
+      $srV = New-Object System.IO.StreamReader($entry.Open(), [System.Text.Encoding]::UTF8)
+      try {
+        $jObj = ($srV.ReadToEnd() -replace "^\\uFEFF", "") | ConvertFrom-Json
+        if ($jObj.version -and ([string]$jObj.version -match '^\\d+\\.\\d+(?:\\.\\d+)?$')) { $zipVer = [string]$jObj.version }
+      } catch {} finally { $srV.Close() }
+    }
   }
   if (-not $targetEntry) { throw "Brak prawidlowego pliku index.html w paczce ZIP." }
-  [System.IO.Compression.ZipFileExtensions]::ExtractToFile($targetEntry, $env:STH_OUT_HTML, $true)
-  $extractedText = [System.IO.File]::ReadAllText($env:STH_OUT_HTML, [System.Text.Encoding]::UTF8)
+  $srCheck = New-Object System.IO.StreamReader($targetEntry.Open(), [System.Text.Encoding]::UTF8)
+  try { $extractedText = $srCheck.ReadToEnd() } finally { $srCheck.Close() }
   if ($extractedText -notmatch 'Sylwester Ticker Hunter' -and $extractedText -notmatch 'sth-csrf') {
-    Remove-Item -Path $env:STH_OUT_HTML -Force -ErrorAction SilentlyContinue
     throw "Plik index.html w paczce ZIP nie nalezy do aplikacji TVP-2-TEXT-BOT."
   }
+  if (-not $zipVer -and $extractedText -match 'PRO\\s+v(\\d+\\.\\d+(?:\\.\\d+)?)') {
+    $zipVer = $Matches[1]
+  }
+  if ($env:STH_MIN_VER -and $zipVer) {
+    $pa = @(0,0,0); $pb = @(0,0,0)
+    if ($zipVer -match '(\\d+)\\.(\\d+)(?:\\.(\\d+))?') { $pa = @([int]$Matches[1], [int]$Matches[2], $(if ($Matches[3]) { [int]$Matches[3] } else { 0 })) }
+    if ($env:STH_MIN_VER -match '(\\d+)\\.(\\d+)(?:\\.(\\d+))?') { $pb = @([int]$Matches[1], [int]$Matches[2], $(if ($Matches[3]) { [int]$Matches[3] } else { 0 })) }
+    $cmp = 0
+    for ($i = 0; $i -lt 3; $i++) { if ($pa[$i] -ne $pb[$i]) { $cmp = $pa[$i] - $pb[$i]; break } }
+    if ($cmp -le 0) {
+      Write-Output "SKIP_NOT_NEWER:$zipVer"
+      exit 0
+    }
+  }
+  [System.IO.Compression.ZipFileExtensions]::ExtractToFile($targetEntry, $env:STH_OUT_HTML, $true)
+  Write-Output "UPDATED:$zipVer"
 } finally {
   $zip.Dispose()
 }
 `;
     const proc = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], {
       windowsHide: true,
-      env: { ...process.env, STH_ZIP: zipPath, STH_OUT_HTML: outHtmlPath }
+      env: { ...process.env, STH_ZIP: zipPath, STH_OUT_HTML: outHtmlPath, STH_MIN_VER: getCurrentAppVersion() }
     });
+    let outTxt = '';
     let errTxt = '';
+    proc.stdout.on('data', d => { outTxt += d.toString(); });
     proc.stderr.on('data', d => { errTxt += d.toString().slice(-400); });
     proc.on('close', code => {
-      if (code === 0 && fs.existsSync(outHtmlPath) && fs.statSync(outHtmlPath).size > 2000) resolve();
-      else reject(new Error(errTxt.trim() || `Rozpakowanie nie powiodlo sie (kod ${code})`));
+      if (code === 0 && outTxt.includes('SKIP_NOT_NEWER:')) {
+        const m = outTxt.match(/SKIP_NOT_NEWER:([^\r\n]+)/);
+        resolve({ skipped: true, version: m ? m[1].trim() : '' });
+      } else if (code === 0 && fs.existsSync(outHtmlPath) && fs.statSync(outHtmlPath).size > 2000) {
+        const m = outTxt.match(/UPDATED:([^\r\n]*)/);
+        resolve({ skipped: false, version: m ? m[1].trim() : '' });
+      } else {
+        reject(new Error(errTxt.trim() || `Rozpakowanie nie powiodlo sie (kod ${code})`));
+      }
     });
     proc.on('error', reject);
   });
 }
 
-async function checkAndApplyZipUpdates() {
+async function checkAndApplyZipUpdates(zipPathOverride = null) {
   if (updateCheckBusy) return { updated: false };
   updateCheckBusy = true;
+  let tempHtml = null;
   try {
-    const upDir = getUpdateDir();
-    cleanupOldInstalledSubfolder(upDir);
+    let newest = null;
+    let allZips = [];
+    if (zipPathOverride) {
+      if (!fs.existsSync(zipPathOverride)) return { updated: false };
+      const st = fs.statSync(zipPathOverride);
+      newest = { name: path.basename(zipPathOverride), full: zipPathOverride, size: st.size, sig: `override|${st.size}|${Math.floor(st.mtimeMs)}` };
+    } else {
+      const upDir = getUpdateDir();
+      if (!fs.existsSync(upDir)) return { updated: false };
 
-    const allZips = fs.readdirSync(upDir)
-      .filter(f => f.toLowerCase().endsWith('.zip'))
-      .map(f => {
-        const full = path.join(upDir, f);
-        try {
-          const st = fs.statSync(full);
-          return { name: f, full, mtime: st.mtimeMs, size: st.size, sig: `${f}|${st.size}|${Math.floor(st.mtimeMs)}` };
-        } catch (e) { return null; }
-      })
-      .filter(x => x && x.size > 2000 && x.size <= MAX_ZIP_BYTES)
-      .sort((a, b) => b.mtime - a.mtime);
+      allZips = fs.readdirSync(upDir)
+        .filter(f => f.toLowerCase().endsWith('.zip'))
+        .map(f => {
+          const full = path.join(upDir, f);
+          try {
+            const st = fs.statSync(full);
+            return { name: f, full, mtime: st.mtimeMs, size: st.size, sig: `${f}|${st.size}|${Math.floor(st.mtimeMs)}` };
+          } catch (e) { return null; }
+        })
+        .filter(x => x && x.size > 2000 && x.size <= MAX_ZIP_BYTES)
+        .sort((a, b) => b.mtime - a.mtime);
 
-    for (const z of allZips) {
-      if (processedZipSignatures.has(z.sig)) {
-        await deleteFileWithRetry(z.full, 1);
+      const freshFiles = allZips.filter(x => !processedZipSignatures.has(x.sig));
+      if (freshFiles.length === 0) return { updated: false };
+
+      newest = freshFiles[0];
+      await new Promise(r => setTimeout(r, 450));
+      const sizeAfter = fs.existsSync(newest.full) ? fs.statSync(newest.full).size : 0;
+      if (sizeAfter !== newest.size || sizeAfter < 2000 || sizeAfter > MAX_ZIP_BYTES) {
+        return { updated: false, pending: true };
       }
     }
 
-    const freshFiles = allZips.filter(x => !processedZipSignatures.has(x.sig));
-    if (freshFiles.length === 0) return { updated: false };
-
-    const newest = freshFiles[0];
-    await new Promise(r => setTimeout(r, 450));
-    const sizeAfter = fs.existsSync(newest.full) ? fs.statSync(newest.full).size : 0;
-    if (sizeAfter !== newest.size || sizeAfter < 2000 || sizeAfter > MAX_ZIP_BYTES) {
-      return { updated: false, pending: true };
-    }
-
-    const tempHtml = path.join(getLiveAppDir(), `_staging_${Date.now()}.html`);
+    tempHtml = path.join(os.tmpdir(), `tvp1_staging_${Date.now()}.html`);
     const liveHtml = path.join(getLiveAppDir(), 'index.html');
     try {
-      await extractSafeIndexHtmlFromZip(newest.full, tempHtml);
+      const extRes = await extractSafeIndexHtmlFromZip(newest.full, tempHtml);
+      if (extRes && extRes.skipped) {
+        processedZipSignatures.add(newest.sig);
+        return { updated: false, skippedOlder: true, version: extRes.version };
+      }
       try {
         fs.renameSync(tempHtml, liveHtml);
       } catch (renErr) {
         fs.copyFileSync(tempHtml, liveHtml);
         try { fs.unlinkSync(tempHtml); } catch (e) {}
       }
+      tempHtml = null;
 
-      for (const item of allZips) {
-        processedZipSignatures.add(item.sig);
-        await deleteFileWithRetry(item.full, 3);
+      if (!zipPathOverride) {
+        for (const item of allZips) {
+          processedZipSignatures.add(item.sig);
+          await deleteFileWithRetry(item.full, 3);
+        }
       }
-      cleanupOldInstalledSubfolder(upDir);
 
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.loadFile(liveHtml, { query: { updatedFrom: newest.name } });
       }
-      return { updated: true, file: newest.name, cleaned: allZips.length };
+      return { updated: true, file: newest.name, version: extRes ? extRes.version : '', cleaned: allZips.length };
     } catch (err) {
-      try { if (fs.existsSync(tempHtml)) fs.unlinkSync(tempHtml); } catch (e) {}
       processedZipSignatures.add(newest.sig);
       return { updated: false, error: err.message };
     }
   } catch (err) {
     return { updated: false, error: err.message };
   } finally {
+    if (tempHtml) { try { if (fs.existsSync(tempHtml)) fs.unlinkSync(tempHtml); } catch (e) {} }
     updateCheckBusy = false;
   }
 }
@@ -509,6 +542,7 @@ ipcMain.handle('open-output-folder', async () => {
 
 ipcMain.handle('open-update-folder', async () => {
   const dir = getUpdateDir();
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   await shell.openPath(dir);
   return dir;
 });
@@ -572,18 +606,20 @@ ipcMain.handle('check-github-update', async (event, repoOverride) => {
 });
 
 ipcMain.handle('install-github-update', async (event, repoOverride) => {
+  const safeTag = `tvp1_gh_${Date.now()}`;
+  const dlPath = path.join(os.tmpdir(), `${safeTag}.zip`);
   try {
     const info = await checkGithubRelease(repoOverride);
     if (!info.ok) return info;
+    if (!info.hasUpdate) return { ok: true, updated: false, skippedOlder: true, latestTag: info.latestTag };
     if (!info.zipUrl) return { ok: false, error: 'Wydanie GitHub nie zawiera paczki .zip.' };
-    const upDir = getUpdateDir();
-    const safeTag = sanitizeBaseName(info.latestTag || 'github');
-    const dlPath = path.join(upDir, `GitHub_Update_${safeTag}.zip`);
     await httpsDownloadFile(info.zipUrl, dlPath);
-    const applyRes = await checkAndApplyZipUpdates();
-    return { ok: !!applyRes.updated, ...applyRes, latestTag: info.latestTag };
+    const applyRes = await checkAndApplyZipUpdates(dlPath);
+    return { ok: !!(applyRes.updated || applyRes.skippedOlder), ...applyRes, latestTag: info.latestTag };
   } catch (err) {
     return { ok: false, error: err.message };
+  } finally {
+    try { if (fs.existsSync(dlPath)) fs.unlinkSync(dlPath); } catch (e) {}
   }
 });
 
@@ -705,7 +741,6 @@ ipcMain.handle('save-image-png', async (event, payload) => {
 
 app.whenReady().then(async () => {
   powerSaveId = powerSaveBlocker.start('prevent-display-sleep');
-  getUpdateDir();
   await checkAndApplyZipUpdates();
   createWindow();
 
