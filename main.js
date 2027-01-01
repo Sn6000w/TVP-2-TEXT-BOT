@@ -15,9 +15,12 @@ try {
 }
 
 const pkgJson = (() => {
-  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')); }
-  catch (e) { return { version: '1.2.5', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { return { version: '1.3.0', githubRepo: 'Sn6000w/TVP-2-TEXT-BOT' }; }
 })();
+const APP_VER = pkgJson.version || '1.3.0';
+const USER_AGENT = `SylwesterTickerHunterPRO-Updater/${APP_VER}`;
+const MAX_VIDEO_BYTES = 600 * 1024 * 1024;
 
 const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 const MAX_ZIP_BYTES = 25 * 1024 * 1024; // 25 MB limit
@@ -85,7 +88,7 @@ function getConfiguredGithubRepo() {
 
 function extractVersionTuple(htmlPath) {
   try {
-    const head = fs.readFileSync(htmlPath, 'utf8').slice(0, 1400);
+    const head = fs.readFileSync(htmlPath, 'utf8').slice(0, 4000);
     const m = head.match(/PRO\s+v(\d+)\.(\d+)(?:\.(\d+))?/i);
     if (m) return [Number(m[1]), Number(m[2]), Number(m[3] || 0)];
   } catch (e) {}
@@ -122,7 +125,7 @@ function getCurrentAppVersion() {
   const activePath = getActiveIndexHtmlPath();
   const t = extractVersionTuple(activePath);
   if (t[0] > 0) return `${t[0]}.${t[1]}.${t[2]}`;
-  return pkgJson.version || '1.2.5';
+  return APP_VER;
 }
 
 async function deleteFileWithRetry(filePath, retries = 3) {
@@ -155,7 +158,8 @@ try {
   $targetEntry = $null
   foreach ($entry in $zip.Entries) {
     $norm = $entry.FullName.Replace('\\', '/')
-    if ($norm.Contains('..') -or $norm.StartsWith('/') -or $norm -match '^[A-Za-z]:') {
+    $segs = $norm -split '/'
+    if ($norm.Contains([char]0) -or ($segs -contains '..') -or $norm.StartsWith('/') -or $norm -match '^[A-Za-z]:') {
       throw "Niebezpieczna sciezka w archiwum ZIP (ochrona ZIP-Slip): $norm"
     }
     $totalSize += $entry.Length
@@ -169,6 +173,11 @@ try {
   }
   if (-not $targetEntry) { throw "Brak prawidlowego pliku index.html w paczce ZIP." }
   [System.IO.Compression.ZipFileExtensions]::ExtractToFile($targetEntry, $env:STH_OUT_HTML, $true)
+  $extractedText = [System.IO.File]::ReadAllText($env:STH_OUT_HTML, [System.Text.Encoding]::UTF8)
+  if ($extractedText -notmatch 'Sylwester Ticker Hunter' -and $extractedText -notmatch 'sth-csrf') {
+    Remove-Item -Path $env:STH_OUT_HTML -Force -ErrorAction SilentlyContinue
+    throw "Plik index.html w paczce ZIP nie nalezy do aplikacji TVP-2-TEXT-BOT."
+  }
 } finally {
   $zip.Dispose()
 }
@@ -261,12 +270,12 @@ function httpsGetJson(urlStr, redirectsLeft = 3) {
     let parsed;
     try { parsed = new URL(urlStr); } catch (e) { return reject(new Error('Nieprawidlowy adres URL.')); }
     if (parsed.protocol !== 'https:') return reject(new Error('Wymagane polaczenie HTTPS.'));
-    const allowedHosts = ['api.github.com', 'github.com', 'objects.githubusercontent.com'];
+    const allowedHosts = ['api.github.com', 'github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
     if (!allowedHosts.includes(parsed.hostname)) return reject(new Error('Niedozwolony host aktualizacji.'));
 
     const req = https.get(parsed, {
       headers: {
-        'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.2.5',
+        'User-Agent': USER_AGENT,
         'Accept': 'application/vnd.github+json'
       },
       timeout: 8000
@@ -300,35 +309,55 @@ function httpsDownloadFile(urlStr, destPath, redirectsLeft = 5) {
     const allowedHosts = ['github.com', 'api.github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
     if (!allowedHosts.includes(parsed.hostname)) return reject(new Error(`Niedozwolony host: ${parsed.hostname}`));
 
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
     const req = https.get(parsed, {
-      headers: { 'User-Agent': 'SylwesterTickerHunterPRO-Updater/1.2.5' },
+      headers: { 'User-Agent': USER_AGENT },
       timeout: 20000
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
         res.resume();
+        settled = true;
         return resolve(httpsDownloadFile(res.headers.location, destPath, redirectsLeft - 1));
       }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         res.resume();
-        return reject(new Error(`Blad pobierania GitHub HTTP ${res.statusCode}`));
+        return fail(new Error(`Blad pobierania GitHub HTTP ${res.statusCode}`));
       }
       let total = 0;
       const out = fs.createWriteStream(destPath);
       res.on('data', chunk => {
+        if (settled) return;
         total += chunk.length;
         if (total > MAX_ZIP_BYTES) {
+          res.unpipe(out);
           req.destroy();
-          out.close();
-          try { fs.unlinkSync(destPath); } catch (e) {}
-          reject(new Error('Pobrany plik przekracza limit 25 MB.'));
+          out.destroy();
+          try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (e) {}
+          fail(new Error('Pobrany plik przekracza limit 25 MB.'));
         }
       });
       res.pipe(out);
-      out.on('finish', () => out.close(() => resolve(destPath)));
-      out.on('error', err => { try { fs.unlinkSync(destPath); } catch (e) {} reject(err); });
+      out.on('finish', () => {
+        if (settled) return;
+        out.close(() => { settled = true; resolve(destPath); });
+      });
+      out.on('error', err => {
+        try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (e) {}
+        fail(err);
+      });
     });
-    req.on('timeout', () => { req.destroy(); reject(new Error('Timeout pobierania z GitHub.')); });
-    req.on('error', reject);
+    req.on('timeout', () => {
+      req.destroy();
+      try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (e) {}
+      fail(new Error('Timeout pobierania z GitHub.'));
+    });
+    req.on('error', fail);
   });
 }
 
@@ -377,13 +406,14 @@ function sanitizeBaseName(name) {
 }
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
+  const winIconPath = path.join(__dirname, 'assets', 'icon.png');
+  const winOpts = {
     width: 1460,
     height: 950,
     minWidth: 1060,
     minHeight: 720,
     backgroundColor: '#080c15',
-    title: 'Sylwester Ticker Hunter PRO v1.2.5 – Hardened Edition',
+    title: `Sylwester Ticker Hunter PRO v${APP_VER}`,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -394,7 +424,9 @@ function createWindow() {
       devTools: !app.isPackaged,
       backgroundThrottling: false
     }
-  });
+  };
+  if (fs.existsSync(winIconPath)) winOpts.icon = winIconPath;
+  mainWindow = new BrowserWindow(winOpts);
 
   // Security Headers na wszystkich odpowiedziach
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -555,14 +587,24 @@ ipcMain.handle('install-github-update', async (event, repoOverride) => {
   }
 });
 
-ipcMain.handle('save-video-mp4', async (event, { filename, binaryData, isNativeMp4H264, trimStartSec = 0 }) => {
+ipcMain.handle('save-video-mp4', async (event, payload) => {
   try {
+    if (!payload || typeof payload !== 'object') {
+      return { ok: false, error: 'Nieprawidlowe dane wideo.' };
+    }
+    const { filename, binaryData, isNativeMp4H264, trimStartSec = 0 } = payload;
+    if (!binaryData || !(binaryData instanceof Uint8Array || Buffer.isBuffer(binaryData) || binaryData instanceof ArrayBuffer)) {
+      return { ok: false, error: 'Nieprawidlowy bufor wideo.' };
+    }
     const outDir = getOutputDir();
     const safeBase = sanitizeBaseName(filename);
     const finalMp4Path = path.join(outDir, `${safeBase}.mp4`);
-    const buffer = Buffer.from(binaryData);
+    const buffer = Buffer.isBuffer(binaryData) ? binaryData : Buffer.from(binaryData);
     if (!buffer || buffer.length < 1024) {
       return { ok: false, error: 'Pusty lub zbyt maly plik wideo (<1 KB).' };
+    }
+    if (buffer.length > MAX_VIDEO_BYTES) {
+      return { ok: false, error: 'Plik wideo przekracza limit bezpieczenstwa 600 MB.' };
     }
     const rawExt = isNativeMp4H264 ? '.mp4' : '.webm';
 
@@ -607,16 +649,24 @@ ipcMain.handle('save-video-mp4', async (event, { filename, binaryData, isNativeM
         if (code === 0 && fs.existsSync(finalMp4Path) && fs.statSync(finalMp4Path).size > 1024) {
           resolve({ ok: true, path: finalMp4Path, converted: true, trimmed: !!safeTrim });
         } else {
-          const fallbackPath = path.join(outDir, `${safeBase}${rawExt}`);
-          fs.writeFileSync(fallbackPath, buffer);
-          resolve({ ok: true, path: fallbackPath, converted: false });
+          try {
+            const fallbackPath = path.join(outDir, `${safeBase}${rawExt}`);
+            fs.writeFileSync(fallbackPath, buffer);
+            resolve({ ok: true, path: fallbackPath, converted: false });
+          } catch (wErr) {
+            resolve({ ok: false, error: 'Blad zapisu pliku zapasowego wideo.' });
+          }
         }
       });
       proc.on('error', () => {
         try { fs.unlinkSync(tempInput); } catch (e) {}
-        const fallbackPath = path.join(outDir, `${safeBase}${rawExt}`);
-        fs.writeFileSync(fallbackPath, buffer);
-        resolve({ ok: true, path: fallbackPath, converted: false });
+        try {
+          const fallbackPath = path.join(outDir, `${safeBase}${rawExt}`);
+          fs.writeFileSync(fallbackPath, buffer);
+          resolve({ ok: true, path: fallbackPath, converted: false });
+        } catch (wErr) {
+          resolve({ ok: false, error: 'Blad zapisu pliku zapasowego wideo.' });
+        }
       });
     });
 
@@ -626,15 +676,27 @@ ipcMain.handle('save-video-mp4', async (event, { filename, binaryData, isNativeM
   }
 });
 
-ipcMain.handle('save-image-png', async (event, { filename, base64Data }) => {
+ipcMain.handle('save-image-png', async (event, payload) => {
   try {
-    if (typeof base64Data !== 'string' || base64Data.length > 20 * 1024 * 1024) {
+    if (!payload || typeof payload !== 'object') {
       return { ok: false, error: 'Nieprawidlowy obraz PNG.' };
+    }
+    const { filename } = payload;
+    let base64Data = typeof payload.base64Data === 'string' ? payload.base64Data : '';
+    if (base64Data.startsWith('data:image/png;base64,')) {
+      base64Data = base64Data.slice('data:image/png;base64,'.length);
+    }
+    if (!base64Data || base64Data.length > 35 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(base64Data)) {
+      return { ok: false, error: 'Nieprawidlowy obraz PNG.' };
+    }
+    const decoded = Buffer.from(base64Data, 'base64');
+    if (decoded.length < 24 || decoded.length > 25 * 1024 * 1024) {
+      return { ok: false, error: 'Nieprawidlowy rozmiar obrazu PNG.' };
     }
     const outDir = getOutputDir();
     const safeBase = sanitizeBaseName(filename);
     const fullPath = path.join(outDir, `${safeBase}.png`);
-    fs.writeFileSync(fullPath, Buffer.from(base64Data, 'base64'));
+    fs.writeFileSync(fullPath, decoded);
     return { ok: true, path: fullPath };
   } catch (err) {
     return { ok: false, error: 'Blad zapisu zrzutu PNG.' };

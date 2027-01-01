@@ -7,12 +7,34 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $appBaseDir = [System.IO.Path]::GetFullPath($PSScriptRoot)
+$appBasePrefix = $appBaseDir.TrimEnd('\') + '\'
 $rootFull = [System.IO.Path]::GetFullPath($RootDir)
+$rootFullPrefix = $rootFull.TrimEnd('\') + '\'
 $downloadsDir = Join-Path $env:USERPROFILE "Downloads"
 $videosDir = Join-Path (Join-Path $env:USERPROFILE "Videos") "SylwesterTickerHunter"
 $updateDir = Join-Path $downloadsDir "TVP 2 Update"
+$faviconPath = Join-Path (Join-Path $appBaseDir "assets") "tvp2_bot.ico"
 if (-not (Test-Path $updateDir)) { New-Item -ItemType Directory -Path $updateDir -Force | Out-Null }
 if (-not (Test-Path $videosDir)) { New-Item -ItemType Directory -Path $videosDir -Force | Out-Null }
+
+function Write-Utf8NoBom([string]$FilePath, [string]$Text) {
+  [System.IO.File]::WriteAllText($FilePath, $Text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+function Copy-StreamWithLimit($InStream, $OutStream, [long]$MaxBytes) {
+  $buf = New-Object byte[] 65536
+  $total = 0L
+  while ($true) {
+    $read = $InStream.Read($buf, 0, $buf.Length)
+    if ($read -le 0) { break }
+    $total += $read
+    if ($total -gt $MaxBytes) {
+      throw "Przekroczono maksymalny dozwolony rozmiar przesylanych danych."
+    }
+    $OutStream.Write($buf, 0, $read)
+  }
+  return $total
+}
 
 # Kryptograficzny token sesyjny CSRF/Auth
 $rngBytes = New-Object byte[] 24
@@ -22,7 +44,7 @@ $script:SessionToken = [Convert]::ToBase64String($rngBytes).Replace("+", "-").Re
 $script:ProcessedZips = New-Object 'System.Collections.Generic.HashSet[string]'
 $script:ApiHitTimes = New-Object 'System.Collections.Generic.Queue[long]'
 $script:RepoSlugRegex = '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$'
-$script:AllowedUpdateExts = @(".html", ".js", ".json", ".ps1", ".bat", ".md", ".txt", ".yml", ".yaml", ".css", "")
+$script:AllowedUpdateExts = @(".html", ".js", ".json", ".ps1", ".bat", ".md", ".txt", ".yml", ".yaml", ".css", ".png", ".ico")
 $script:AllowedExactNames = @("LICENSE", ".gitignore")
 
 function Find-FfmpegExe {
@@ -121,7 +143,7 @@ function Set-ConfiguredGithubRepo([string]$RepoSlug) {
     } else {
       $pkg | Add-Member -NotePropertyName "githubRepo" -NotePropertyValue $clean
     }
-    $pkg | ConvertTo-Json -Depth 10 | Set-Content -Path $pkgPath -Encoding UTF8
+    Write-Utf8NoBom $pkgPath ($pkg | ConvertTo-Json -Depth 10)
   }
   return @{ ok = $true; repo = $clean }
 }
@@ -137,11 +159,11 @@ function Get-CurrentAppVersion {
   $idxPath = Join-Path $rootFull "index.html"
   if (Test-Path $idxPath) {
     try {
-      $head = (Get-Content -Path $idxPath -TotalCount 15 -Encoding UTF8) -join "`n"
+      $head = (Get-Content -Path $idxPath -TotalCount 20 -Encoding UTF8) -join "`n"
       if ($head -match 'PRO\s+v(\d+\.\d+(?:\.\d+)?)') { return $Matches[1] }
     } catch {}
   }
-  return "1.2.5"
+  return "1.3.0"
 }
 
 function Compare-SemVer([string]$A, [string]$B) {
@@ -190,14 +212,21 @@ function Invoke-ZipAutoUpdate {
     foreach ($entry in $zipArc.Entries) {
       if ([string]::IsNullOrEmpty($entry.Name)) { continue }
       $norm = $entry.FullName.Replace("\", "/")
-      if ($norm.Contains("..") -or $norm.StartsWith("/") -or ($norm -match '^[A-Za-z]:')) {
+      $segs = $norm.Split("/")
+      if ($norm.Contains([char]0) -or ($segs -contains "..") -or $norm.StartsWith("/") -or ($norm -match '^[A-Za-z]:')) {
         throw "Odrzucono niebezpieczna sciezke w ZIP (ochrona ZIP-Slip)."
       }
       $totalBytes += $entry.Length
       if ($totalBytes -gt 35000000) {
         throw "Archiwum ZIP przekracza limit bezpieczenstwa 35 MB."
       }
-      if ($entry.Name -ieq "index.html" -and $entry.Length -ge 2000) { $hasValidIndex = $true }
+      if ($entry.Name -ieq "index.html" -and $entry.Length -ge 2000) {
+        $sr = New-Object System.IO.StreamReader($entry.Open(), [System.Text.Encoding]::UTF8)
+        try { $sampleHtml = $sr.ReadToEnd() } finally { $sr.Close() }
+        if ($sampleHtml -match 'Sylwester Ticker Hunter' -or $sampleHtml -match 'sth-csrf') {
+          $hasValidIndex = $true
+        }
+      }
       $fileEntries += @{ Entry = $entry; Norm = $norm }
     }
 
@@ -206,7 +235,7 @@ function Invoke-ZipAutoUpdate {
       return @{ updated = $false; error = "Brak prawidlowego index.html w paczce ZIP." }
     }
 
-    # Wykryj wspolny folder glowny w ZIP (np. SylwesterTickerHunterPRO_v1.2.5/ lub repo-tag/)
+    # Wykryj wspolny folder glowny w ZIP (np. TVP-2-TEXT-BOT_v1.3.0/ lub repo-tag/)
     $topFolders = @($fileEntries | ForEach-Object {
       $parts = $_.Norm.Split("/")
       if ($parts.Length -gt 1) { $parts[0] } else { "" }
@@ -227,7 +256,7 @@ function Invoke-ZipAutoUpdate {
       if (($script:AllowedUpdateExts -notcontains $ext) -and ($script:AllowedExactNames -notcontains $leaf)) { continue }
 
       $destPath = [System.IO.Path]::GetFullPath((Join-Path $appBaseDir ($rel.Replace("/", "\"))))
-      if (-not $destPath.StartsWith($appBaseDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+      if (-not $destPath.StartsWith($appBasePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "Odrzucono wyjscie poza katalog aplikacji (ZIP-Slip)."
       }
       $destParent = [System.IO.Path]::GetDirectoryName($destPath)
@@ -245,6 +274,11 @@ function Invoke-ZipAutoUpdate {
     # Przywroc zapisane githubRepo uzytkownika, jesli nowa paczka miala puste pole
     if ($savedRepoBefore -and -not (Get-ConfiguredGithubRepo)) {
       $null = Set-ConfiguredGithubRepo $savedRepoBefore
+    }
+
+    if ($updatedFilesCount -le 0) {
+      $null = $script:ProcessedZips.Add($newestSig)
+      return @{ updated = $false; error = "Zaden plik z paczki ZIP nie zostal zaktualizowany." }
     }
 
     $deletedCount = 0
@@ -271,7 +305,7 @@ function Invoke-GithubReleaseCheck([string]$RepoOverride) {
   if (-not $repo) { return @{ ok = $false; unconfigured = $true; currentVersion = $curVer } }
 
   try {
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.2.5"; "Accept" = "application/vnd.github+json" }
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/$curVer"; "Accept" = "application/vnd.github+json" }
     $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -TimeoutSec 8
     $tag = [string]$rel.tag_name
     $hasUpdate = (Compare-SemVer $tag $curVer) -gt 0
@@ -303,11 +337,16 @@ function Invoke-GithubReleaseInstall([string]$RepoOverride) {
     }
     $safeTag = ($info.latestTag -replace '[^A-Za-z0-9._-]', '_')
     $dlPath = Join-Path $updateDir "GitHub_Update_$safeTag.zip"
-    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/1.2.5" }
-    $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri $info.zipUrl -Headers $headers -OutFile $dlPath -TimeoutSec 25
+    $dlPart = "$dlPath.part"
+    $headers = @{ "User-Agent" = "SylwesterTickerHunterPRO-Updater/$($info.currentVersion)" }
+    $ProgressPreference = 'SilentlyContinue'
+    if (Test-Path $dlPart) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
+    Invoke-WebRequest -UseBasicParsing -Uri $info.zipUrl -Headers $headers -OutFile $dlPart -TimeoutSec 25
+    Move-Item -Path $dlPart -Destination $dlPath -Force
     $res = Invoke-ZipAutoUpdate
-    return @{ ok = [bool]$res.updated; updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag }
+    return @{ ok = [bool]$res.updated; updated = [bool]$res.updated; file = $res.file; filesUpdated = $res.filesUpdated; latestTag = $info.latestTag; error = $res.error }
   } catch {
+    if ($dlPart -and (Test-Path $dlPart)) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
     return @{ ok = $false; error = "Blad pobierania aktualizacji z GitHub." }
   }
 }
@@ -330,14 +369,18 @@ function Invoke-SaveVideoMp4($ctx) {
   if (-not (Test-Path $videosDir)) { New-Item -ItemType Directory -Path $videosDir -Force | Out-Null }
   $tmpPath = Join-Path $videosDir ("_tmp_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + "_" + $safeBase + $rawExt)
 
+  $fileLen = 0L
   $fs = [System.IO.File]::Create($tmpPath)
   try {
-    $ctx.Request.InputStream.CopyTo($fs)
-  } finally {
+    $fileLen = Copy-StreamWithLimit $ctx.Request.InputStream $fs 629145600
+  } catch {
     $fs.Close()
+    Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
+    return @{ ok = $false; error = "Plik wideo przekracza limit bezpieczenstwa 600 MB." }
+  } finally {
+    if ($fs) { $fs.Close() }
   }
 
-  $fileLen = (Get-Item $tmpPath).Length
   if ($fileLen -lt 1024) {
     Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
     return @{ ok = $false; error = "Pusty plik wideo." }
@@ -360,13 +403,17 @@ function Invoke-SaveVideoMp4($ctx) {
       # Bezposrednie wywolanie '&' poprawnie cytuje spacje w sciezkach Windows (np. C:\Users\Jan Kowalski\...)!
       $null = & $script:FfmpegPath @argsList 2>$null
       $ffCode = $LASTEXITCODE
-      Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
       if ($ffCode -eq 0 -and (Test-Path $finalMp4) -and (Get-Item $finalMp4).Length -gt 1024) {
+        Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
         return @{ ok = $true; path = $finalMp4; filename = ($safeBase + ".mp4"); ext = "mp4"; converted = $true; trimmed = $needsTrim }
       }
     } catch {
-      Remove-Item $tmpPath -Force -ErrorAction SilentlyContinue
+      # Pozostaw $tmpPath do ponizszego fallbacku!
     }
+  }
+
+  if (-not (Test-Path $tmpPath)) {
+    return @{ ok = $false; error = "Nie udalo sie zapisac pliku wideo." }
   }
 
   if ($isNativeMp4) {
@@ -386,13 +433,19 @@ function Invoke-SaveImagePng($ctx) {
   $rawName = $ctx.Request.Headers["X-STH-Filename"]
   $safeBase = Sanitize-BaseName $rawName
   $finalPng = Join-Path $videosDir ($safeBase + ".png")
+  $tmpPng = Join-Path $videosDir ("_tmp_png_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + "_" + $safeBase + ".png")
   if (-not (Test-Path $videosDir)) { New-Item -ItemType Directory -Path $videosDir -Force | Out-Null }
-  $fs = [System.IO.File]::Create($finalPng)
+  $fs = [System.IO.File]::Create($tmpPng)
   try {
-    $ctx.Request.InputStream.CopyTo($fs)
-  } finally {
+    $null = Copy-StreamWithLimit $ctx.Request.InputStream $fs 26214400
+  } catch {
     $fs.Close()
+    Remove-Item $tmpPng -Force -ErrorAction SilentlyContinue
+    return @{ ok = $false; error = "Zrzut PNG przekracza limit 25 MB." }
+  } finally {
+    if ($fs) { $fs.Close() }
   }
+  Move-Item -Path $tmpPng -Destination $finalPng -Force
   return @{ ok = $true; path = $finalPng; filename = ($safeBase + ".png") }
 }
 
@@ -421,9 +474,10 @@ if (-not $listener) {
   exit 1
 }
 
+$appVerBanner = Get-CurrentAppVersion
 $ffStatus = if ($script:FfmpegPath) { "AKTYWNY (100% MP4 H.264!)" } else { "Natywny MP4 przegladarki (zbuduj EXE lub zainstaluj ffmpeg dla konwersji WebM->MP4)" }
 Write-Host "==================================================================" -ForegroundColor Cyan
-Write-Host " Sylwester Ticker Hunter PRO v1.2.5 (Hardened): $prefix" -ForegroundColor Green
+Write-Host " Sylwester Ticker Hunter PRO v$appVerBanner (Hardened): $prefix" -ForegroundColor Green
 Write-Host " FFmpeg MP4: $ffStatus" -ForegroundColor Yellow
 Write-Host " Folder nagran: $videosDir" -ForegroundColor Cyan
 Write-Host " Folder aktualizacji: $updateDir" -ForegroundColor Magenta
@@ -474,7 +528,16 @@ try {
       $reqPath = $ctx.Request.Url.AbsolutePath
 
       if ($reqPath -eq "/favicon.ico") {
-        $ctx.Response.StatusCode = 204
+        if (Test-Path $faviconPath -PathType Leaf) {
+          $icoBytes = [System.IO.File]::ReadAllBytes($faviconPath)
+          $ctx.Response.StatusCode = 200
+          $ctx.Response.ContentType = "image/x-icon"
+          Add-SecurityHeaders $ctx $false
+          $ctx.Response.ContentLength64 = $icoBytes.Length
+          $ctx.Response.OutputStream.Write($icoBytes, 0, $icoBytes.Length)
+        } else {
+          $ctx.Response.StatusCode = 204
+        }
         $ctx.Response.OutputStream.Close()
         continue
       }
@@ -507,8 +570,13 @@ try {
           Send-Json $ctx (Invoke-SaveImagePng $ctx)
         } elseif ($reqPath -eq "/api/github-repo") {
           if ($ctx.Request.HttpMethod -eq "POST") {
-            $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
-            $rawBody = $reader.ReadToEnd()
+            $mem = New-Object System.IO.MemoryStream
+            try {
+              $null = Copy-StreamWithLimit $ctx.Request.InputStream $mem 4096
+              $rawBody = [System.Text.Encoding]::UTF8.GetString($mem.ToArray())
+            } finally {
+              $mem.Dispose()
+            }
             $parsed = if ($rawBody) { $rawBody | ConvertFrom-Json } else { $null }
             $slug = if ($parsed -and $parsed.repo) { [string]$parsed.repo } else { "" }
             Send-Json $ctx (Set-ConfiguredGithubRepo $slug)
@@ -534,7 +602,7 @@ try {
       $cleanPath = $reqPath.TrimStart("/").Replace("/", "\")
       $candidatePath = [System.IO.Path]::GetFullPath((Join-Path $rootFull $cleanPath))
 
-      if ($candidatePath.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path $candidatePath -PathType Leaf)) {
+      if ($candidatePath.StartsWith($rootFullPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path $candidatePath -PathType Leaf)) {
         $ext = [System.IO.Path]::GetExtension($candidatePath).ToLower()
         if ($ext -eq ".html") {
           $htmlText = [System.IO.File]::ReadAllText($candidatePath, [System.Text.Encoding]::UTF8)
@@ -563,5 +631,8 @@ try {
     }
   }
 } finally {
-  if ($listener) { $listener.Stop() }
+  if ($listener) {
+    try { $listener.Stop() } catch {}
+    try { $listener.Close() } catch {}
+  }
 }

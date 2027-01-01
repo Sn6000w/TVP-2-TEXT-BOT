@@ -4,6 +4,20 @@ Lista zmian dla użytkowników aplikacji **Sylwester Ticker Hunter PRO**. Najnow
 
 ---
 
+## v1.3.0 — 2027-01-01
+- **Pełny audyt kodu linijka po linijce i naprawa publikacji GitHub Releases (`.EXE` + `.ZIP`):**
+  - Naprawiono główną przyczynę błędów GitHub Actions: skrypty `github_publish.ps1`, `server.ps1` i `updater.ps1` zapisywały `package.json` z nagłówkiem **UTF-8 BOM (`EF BB BF`)** przez `Set-Content -Encoding UTF8` (PowerShell 5.1), co zatrzymywało `app-builder.exe` błędem `readObjectStart`. Wszystkie zapisy używają teraz czystego UTF-8 bez BOM (`UTF8Encoding($false)`).
+  - Naprawiono `.gitignore`: reguła `*.png` blokowała wysyłanie `assets/banner.png`, `assets/badges/*.png` i ikon do repozytorium GitHub.
+  - Naprawiono fałszywy fallback `@electron/packager` w `.github/workflows/build-windows.yml` oraz `Zbuduj_EXE.bat` (wcześniej tylko sprawdzał folder bez wywołania packagera) i dodano pełną walidację CI (bez BOM, `node --check`, parser PowerShell, `npm audit --omit=dev`, akcje GitHub `@v7` na Node 24).
+  - Zaktualizowano **Gemini Vision AI** do aktualnych modeli **`gemini-3.5-flash-lite`**, **`gemini-3.6-flash`**, **`gemini-3.8-flash`** (usunięto wyłączone `gemini-2.0-flash-lite` / `gemini-2.0-flash` oraz przestarzałe domyślne `gemini-2.5-flash`), dodano obsługę `thinkingLevel: "low"`, bezpieczne filtrowanie części `thought: true`, zwiększony limit `maxOutputTokens: 512`, sanityzację błędów w statusie oraz automatyczną migrację starych ustawień modelu.
+  - Naprawiono zapis zrzutów PNG na Localhost: zastąpiono `fetch('data:image/png;base64,...')` (blokowany przez `connect-src` w CSP!) funkcją `dataUrlToBlob()` oraz odseparowano błędy PNG od wideo (koniec z podwójnym pobieraniem).
+  - Naprawiono krytyczny błąd fallbacku FFmpeg w `server.ps1`: usunięto przedwczesne kasowanie `$tmpPath` przed `Move-Item` przy nieudanym kodzie wyjścia FFmpeg.
+  - Wzmocniono bezpieczeństwo: poprawiona literówka `127.4.1.1` → `127.0.0.1` w `SECURITY.md`, separator `\` w walidacjach prefiksu ścieżki (`StartsWith`), kontrola rozmiaru dla chunked stream w `server.ps1`, limit 4 KB dla `/api/github-repo`, atomowe pobieranie `.part` → `.zip` i weryfikacja `index.html` w `updater.ps1`, obsługa aktualizacji `.png`/`.ico` oraz `release-assets.githubusercontent.com` / `codeload.github.com` w `main.js`.
+  - Poprawiono drobne błędy UI i logiki: pomijanie linii komentarzy `#` przy imporcie `.txt`, wielokrotna zamiana `0`→`o` / `1`→`i` między literami w `normalizeText()`, czyszczenie `extraMr.onerror` i `recBadge`, reużycie buforowych canvasów w `captureAndSplitRoi()`, bezpieczne `replaceChildren()`/`textContent`, zachowanie pustego repozytorium GitHub oraz spójna numeracja **`v1.0.0 → v1.3.0`** we wszystkich wydaniach i plikach.
+- **Nowa ikona i oprawa wizualna repozytorium (styl YT-Nexus-Hub):**
+  - Wygenerowano nową ikonę aplikacji (`assets/icon.png`, `assets/tvp2_bot.ico`, `build/icon.ico` — 7 rozmiarów `256→16`), baner `assets/banner.png` (`2560×720`), zestaw Retina badge'y (`assets/badges/*.png`), gradientowy przycisk pobierania `download-btn.png` oraz `version.json`.
+  - Podpięto ikonę do pliku `.EXE` (`electron-builder`), okna aplikacji (`BrowserWindow`), faviconu Localhost (`/favicon.ico`) oraz `<link rel="icon">`.
+
 ## v1.2.5 — 2026-12-31
 - Korekta `README.md` (tymczasowe badge'e `shields.io` przed odblokowaniem plików `.png` w `.gitignore`).
 - Uproszczenie skryptów `package.json`, `Zbuduj_EXE.bat` oraz `.github/workflows/build-windows.yml` (usunięcie wpisu `build-fallback` i bezpośredniego wywołania `electron-packager`, które zostało w pełni naprawione w `v1.3.0`).

@@ -3,12 +3,17 @@ $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $appDir = [System.IO.Path]::GetFullPath($PSScriptRoot)
+$appDirPrefix = $appDir.TrimEnd('\') + '\'
 $updateDir = Join-Path (Join-Path $env:USERPROFILE "Downloads") "TVP 2 Update"
 if (-not (Test-Path $updateDir)) { New-Item -ItemType Directory -Path $updateDir -Force | Out-Null }
 
+function Write-Utf8NoBom([string]$FilePath, [string]$Text) {
+  [System.IO.File]::WriteAllText($FilePath, $Text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 $pkgPath = Join-Path $appDir "package.json"
 $savedRepo = "Sn6000w/TVP-2-TEXT-BOT"
-$curVer = "1.2.5"
+$curVer = "1.3.0"
 if (Test-Path $pkgPath) {
   try {
     $p = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -17,7 +22,7 @@ if (Test-Path $pkgPath) {
   } catch {}
 }
 
-$allowedExts = @(".html", ".js", ".json", ".ps1", ".bat", ".md", ".txt", ".yml", ".yaml", ".css", "")
+$allowedExts = @(".html", ".js", ".json", ".ps1", ".bat", ".md", ".txt", ".yml", ".yaml", ".css", ".png", ".ico")
 $allowedExact = @("LICENSE", ".gitignore")
 
 $zips = @(Get-ChildItem -Path $updateDir -Filter "*.zip" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
@@ -28,7 +33,7 @@ if ($zips.Count -gt 0 -and $zips[0].Length -ge 2000) {
   $zipToInstall = $zips[0].FullName
 } else {
   Write-Host ("[1/2] Sprawdzam najnowsze wydanie na GitHub (" + $savedRepo + ")...") -ForegroundColor Cyan
-  $hdr = @{ "User-Agent" = "TVP2-Text-Bot-Updater/1.2.5"; "Accept" = "application/vnd.github+json" }
+  $hdr = @{ "User-Agent" = "TVP2-Text-Bot-Updater/$curVer"; "Accept" = "application/vnd.github+json" }
   try {
     $rel = Invoke-RestMethod -Uri ("https://api.github.com/repos/" + $savedRepo + "/releases/latest") -Headers $hdr -TimeoutSec 12
   } catch {
@@ -55,28 +60,53 @@ if ($zips.Count -gt 0 -and $zips[0].Length -ge 2000) {
 
   $safeTag = $tag -replace '[^A-Za-z0-9._-]', '_'
   $dlPath = Join-Path $updateDir ("GitHub_Update_" + $safeTag + ".zip")
+  $dlPart = "$dlPath.part"
   Write-Host ("      Pobieranie przez HTTPS: " + $dlUrl) -ForegroundColor Cyan
-  Invoke-WebRequest -UseBasicParsing -Uri $dlUrl -Headers $hdr -OutFile $dlPath -TimeoutSec 35
+  try {
+    if (Test-Path $dlPart) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
+    Invoke-WebRequest -UseBasicParsing -Uri $dlUrl -Headers $hdr -OutFile $dlPart -TimeoutSec 35
+    $testArc = [System.IO.Compression.ZipFile]::OpenRead($dlPart)
+    $testArc.Dispose()
+    Move-Item -Path $dlPart -Destination $dlPath -Force
+  } catch {
+    if (Test-Path $dlPart) { Remove-Item -Path $dlPart -Force -ErrorAction SilentlyContinue }
+    Write-Host ("[BLAD] Nie udalo sie pobrac prawidlowej paczki ZIP: " + $_.Exception.Message) -ForegroundColor Red
+    exit 1
+  }
   $zipToInstall = $dlPath
   $zips = @(Get-ChildItem -Path $updateDir -Filter "*.zip" -File -ErrorAction SilentlyContinue)
 }
 
 Write-Host "[2/2] Kontrola bezpieczenstwa (ZIP-Slip) i aktualizacja WSZYSTKICH plikow..." -ForegroundColor Cyan
 $arc = [System.IO.Compression.ZipFile]::OpenRead($zipToInstall)
+$cnt = 0
 try {
   $entries = @()
   $totBytes = 0L
+  $hasValidIndex = $false
   foreach ($e in $arc.Entries) {
     if ([string]::IsNullOrEmpty($e.Name)) { continue }
     $n = $e.FullName.Replace("\", "/")
-    if ($n.Contains("..") -or $n.StartsWith("/") -or ($n -match '^[A-Za-z]:')) {
+    $segs = $n.Split("/")
+    if ($n.Contains([char]0) -or ($segs -contains "..") -or $n.StartsWith("/") -or ($n -match '^[A-Za-z]:')) {
       throw ("Wykryto niebezpieczna sciezke w ZIP (ZIP-Slip): " + $n)
     }
     $totBytes += $e.Length
     if ($totBytes -gt 35000000) {
       throw "Archiwum ZIP przekracza dozwolony limit 35 MB!"
     }
+    if ($e.Name -ieq "index.html" -and $e.Length -ge 2000) {
+      $sr = New-Object System.IO.StreamReader($e.Open(), [System.Text.Encoding]::UTF8)
+      try { $sampleHtml = $sr.ReadToEnd() } finally { $sr.Close() }
+      if ($sampleHtml -match 'Sylwester Ticker Hunter' -or $sampleHtml -match 'sth-csrf') {
+        $hasValidIndex = $true
+      }
+    }
     $entries += @{ E = $e; N = $n }
+  }
+
+  if (-not $hasValidIndex) {
+    throw "Archiwum ZIP nie zawiera prawidlowego pliku app/index.html aplikacji TVP-2-TEXT-BOT!"
   }
 
   $tops = @($entries | ForEach-Object {
@@ -85,7 +115,6 @@ try {
   } | Select-Object -Unique)
   $strip = if ($tops.Count -eq 1 -and $tops[0]) { $tops[0] + "/" } else { "" }
 
-  $cnt = 0
   foreach ($item in $entries) {
     $rel = $item.N
     if ($strip -and $rel.StartsWith($strip)) { $rel = $rel.Substring($strip.Length) }
@@ -97,7 +126,7 @@ try {
     if (($allowedExts -notcontains $ext) -and ($allowedExact -notcontains $leaf)) { continue }
 
     $dest = [System.IO.Path]::GetFullPath((Join-Path $appDir ($rel.Replace("/", "\"))))
-    if (-not $dest.StartsWith($appDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+    if (-not $dest.StartsWith($appDirPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
       throw "Odrzucono probe zapisu poza katalog aplikacji!"
     }
     $parent = [System.IO.Path]::GetDirectoryName($dest)
@@ -115,17 +144,19 @@ if ($savedRepo -and (Test-Path $pkgPath)) {
     $p2 = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $p2.githubRepo) {
       $p2.githubRepo = $savedRepo
-      $p2 | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+      Write-Utf8NoBom $pkgPath ($p2 | ConvertTo-Json -Depth 10)
     }
   } catch {}
 }
 
-foreach ($z in $zips) { Remove-Item -Path $z.FullName -Force -ErrorAction SilentlyContinue }
-$leg = Join-Path $updateDir "_Zainstalowane"
-if (Test-Path $leg) { Remove-Item -Path $leg -Recurse -Force -ErrorAction SilentlyContinue }
+if ($cnt -gt 0) {
+  foreach ($z in $zips) { Remove-Item -Path $z.FullName -Force -ErrorAction SilentlyContinue }
+  $leg = Join-Path $updateDir "_Zainstalowane"
+  if (Test-Path $leg) { Remove-Item -Path $leg -Recurse -Force -ErrorAction SilentlyContinue }
+}
 
 Write-Host ""
 Write-Host ("==================================================================") -ForegroundColor Green
-Write-Host (" [SUKCES] Zaktualizowano " + $cnt + " plikow (README, kod, .bat, workflows)!") -ForegroundColor Green
+Write-Host (" [SUKCES] Zaktualizowano " + $cnt + " plikow (kod, ikony, grafiki, workflows)!") -ForegroundColor Green
 Write-Host ("          Stare pliki .zip zostaly automatycznie usuniete.") -ForegroundColor Green
 Write-Host ("==================================================================") -ForegroundColor Green

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!--STH_CSRF_META-->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self';" />
-  <title>Sylwester Ticker Hunter PRO v1.2.5 – TVP2 Górny Pasek + Złote Logo 2</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ec4899'/%3E%3Cstop offset='52%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='none' stroke='rgba(255,255,255,0.35)' stroke-width='1.5'/%3E%3Crect x='8' y='29' width='48' height='6' rx='3' fill='rgba(250,204,21,0.45)'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='38' font-weight='900' fill='%23ffffff'%3E2%3C/text%3E%3C/svg%3E" />
+  <title>Sylwester Ticker Hunter PRO v1.3.0 – TVP2 Górny Pasek + Złote Logo 2</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -409,7 +410,7 @@
     <div class="brand">
       <span style="font-size:1.55rem">🎆</span>
       <div>
-        <h1>Sylwester Ticker Hunter PRO v1.2.5 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
+        <h1>Sylwester Ticker Hunter PRO v1.3.0 – Precyzyjny Lokalny OCR PL + Złote Logo „2”</h1>
         <div style="font-size:0.74rem;color:var(--muted)">Prawdziwe rozciąganie per-wpis 1.95x + wyostrzanie 3x3 • Detektor 2D złotego „2” • Konsensus wielu klatek • Pre-Roll 5s MP4</div>
       </div>
     </div>
@@ -595,11 +596,12 @@
             <label class="field">
               Strategia modeli Gemini:
               <select id="geminiModelSelect" onchange="onGeminiKeyInput()">
-                <option value="auto">Auto-Rotacja (przełącza modele bez 429 – Zalecane)</option>
+                <option value="auto">Auto-Rotacja 3.x (Flash-Lite / 3.6 / 3.8 – Zalecane)</option>
+                <option value="models/gemini-flash-lite-latest">gemini-flash-lite-latest (najszybszy)</option>
+                <option value="models/gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="models/gemini-3.6-flash">gemini-3.6-flash</option>
+                <option value="models/gemini-3.8-flash">gemini-3.8-flash</option>
                 <option value="models/gemini-flash-latest">gemini-flash-latest</option>
-                <option value="models/gemini-flash-lite-latest">gemini-flash-lite-latest</option>
-                <option value="models/gemini-2.5-flash">gemini-2.5-flash</option>
-                <option value="models/gemini-2.0-flash">gemini-2.0-flash</option>
               </select>
             </label>
             <label class="field">
@@ -672,7 +674,7 @@
       <div class="card">
         <h2>
           <span>4. Dziennik zdarzeń</span>
-          <button class="small" onclick="document.getElementById('logBox').innerHTML=''">Wyczyść</button>
+          <button class="small" onclick="document.getElementById('logBox').replaceChildren()">Wyczyść</button>
         </h2>
         <div id="logBox" class="log-box"></div>
       </div>
@@ -713,7 +715,7 @@
         <button class="small" onclick="closeGithubModal()">Zamknij</button>
       </div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">
-        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.2.5</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
+        Aktualna wersja: <strong id="ghCurrentVer" style="color:var(--accent)">v1.3.0</strong> • Połączenia wyłącznie przez <b>HTTPS</b> + ochrona <b>ZIP-Slip</b> + automatyczne usuwanie starych plików <code>.zip</code>.
       </div>
       <label class="field">
         Repozytorium GitHub (format: <code>TwojNick/nazwa-repo</code>):
@@ -736,13 +738,33 @@
 
   <script>
     // ========= BEZPIECZEŃSTWO (CSRF, HTTPS, SZYFROWANIE KLUCZA, OCHRONA PRZED WYCIEKIEM) =========
-    const APP_VERSION = '1.2.5';
+    const APP_VERSION = '1.3.0';
     const DEFAULT_GITHUB_REPO = 'Sn6000w/TVP-2-TEXT-BOT';
     const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
     const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // limit 2 MB
     const MAX_TXT_LINES = 5000;
     const MAX_PHRASE_LEN = 300;
     const isElectron = !!(window.electronAPI && window.electronAPI.isElectron);
+
+    function setSimpleMessage(el, text, color = 'var(--muted)', fontSize = '0.78rem') {
+      el.replaceChildren();
+      const div = document.createElement('div');
+      div.style.cssText = `color:${color};font-size:${fontSize}`;
+      div.textContent = text;
+      el.appendChild(div);
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const idx = String(dataUrl || '').indexOf(',');
+      if (idx === -1) throw new Error('Nieprawidłowy format obrazu PNG.');
+      const header = dataUrl.slice(0, idx);
+      const mimeMatch = header.match(/data:([^;]+)/i);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const binStr = atob(dataUrl.slice(idx + 1));
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
 
     function getCsrfHeaders() {
       const meta = document.querySelector('meta[name="sth-csrf"]');
@@ -881,13 +903,17 @@
     let sharedAudioCtx = null;
 
     // Multi-Model Gemini Pool + Dual-Lane Non-Blocking State (ZERO 429 & ZERO przycięć!)
-    let geminiPool = []; // [{ apiVersion, modelName, useZeroThinking, cooldownUntil, backoffSec, lastUsedAt }]
+    let geminiPool = []; // [{ apiVersion, modelName, thinkingMode, cooldownUntil, backoffSec, lastUsedAt }]
     let geminiPoolForKey = '';
+    let geminiPoolGen = 0;
     let geminiDiscoverPromise = null;
+    let geminiDiscoveryCooldownUntil = 0;
     let blacklistedGeminiEndpoints = new Set();
     let lastGeminiCallAt = 0;
     let geminiBusy = false;
     let lastGeminiFrameSig = '';
+    let reusableRawCanvas = null;
+    let configuredGithubRepoLoaded = DEFAULT_GITHUB_REPO;
 
     // Kolejka pobierania w trybie przeglądarkowym (żeby Chrome nie blokował kolejnych plików)
     let downloadQueue = Promise.resolve();
@@ -1054,7 +1080,14 @@
         } else {
           document.getElementById('engineSelect').value = 'tesseract';
         }
-        if (s.geminiModel) document.getElementById('geminiModelSelect').value = s.geminiModel;
+        const retiredModels = new Set(['models/gemini-2.0-flash', 'models/gemini-2.0-flash-lite', 'models/gemini-2.5-flash']);
+        if (s.geminiModel && !retiredModels.has(s.geminiModel)) {
+          const modelSel = document.getElementById('geminiModelSelect');
+          if ([...modelSel.options].some(o => o.value === s.geminiModel)) modelSel.value = s.geminiModel;
+          else modelSel.value = 'auto';
+        } else {
+          document.getElementById('geminiModelSelect').value = 'auto';
+        }
         if (s.geminiPacingSec) document.getElementById('geminiPacingSec').value = s.geminiPacingSec;
         if (typeof s.polishBonus === 'boolean') document.getElementById('chkPolishBonus').checked = s.polishBonus;
         if (typeof s.strictExcl === 'boolean') document.getElementById('chkStrictExcl').checked = s.strictExcl;
@@ -1118,9 +1151,11 @@
     }
 
     function onGeminiKeyInput() {
+      geminiPoolGen++;
       geminiPool = [];
       geminiPoolForKey = '';
       geminiDiscoverPromise = null;
+      geminiDiscoveryCooldownUntil = 0;
       blacklistedGeminiEndpoints.clear();
       lastGeminiCallAt = 0;
       lastGeminiFrameSig = '';
@@ -1174,15 +1209,18 @@
 
     function normalizeText(str) {
       // 100% niezależne od wielkości liter (DUŻE = małe, również polskie ĄĆĘŁŃÓŚŹŻ = ąćęłńóśźż)!
-      return String(str || '')
+      let out = String(str || '')
         .toLocaleLowerCase('pl-PL')
         .replace(/[łŁ]/g, 'l')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/([a-z])0([a-z])/g, '$1o$2')
-        .replace(/([a-z])1([a-z])/g, '$1i$2')
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      let prev = '';
+      while (out !== prev) {
+        prev = out;
+        out = out
+          .replace(/([a-z])(0+)([a-z])/g, (_, a, z, b) => a + 'o'.repeat(z.length) + b)
+          .replace(/([a-z])(1+)([a-z])/g, (_, a, z, b) => a + 'i'.repeat(z.length) + b);
+      }
+      return out.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function getUniqueWords(phraseText) {
@@ -1203,7 +1241,7 @@
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, MAX_PHRASE_LEN);
-        if (!clean || clean.length < 2) return;
+        if (!clean || clean.length < 2 || clean.startsWith('#')) return;
         const norm = normalizeText(clean);
         if (!norm || existingNorm.has(norm)) { skipped++; return; }
         existingNorm.add(norm);
@@ -1306,10 +1344,10 @@
       document.getElementById('phrasesCount').textContent = phrases.length;
       const list = document.getElementById('phraseList');
       if (phrases.length === 0) {
-        list.innerHTML = '<div style="color:var(--muted);font-size:0.82rem">Lista pusta. Zaimportuj plik .TXT powyżej lub wpisz treść swojego SMS-a.</div>';
+        setSimpleMessage(list, 'Lista pusta. Zaimportuj plik .TXT powyżej lub wpisz treść swojego SMS-a.', 'var(--muted)', '0.82rem');
         return;
       }
-      list.innerHTML = '';
+      list.replaceChildren();
       phrases.forEach(p => {
         const div = document.createElement('div');
         div.className = 'phrase-item' + (p.hitCount > 0 ? ' matched' : '');
@@ -1396,6 +1434,7 @@
       document.getElementById('btnManualRec').disabled = false;
 
       const updateRes = () => {
+        if (!currentStream) return;
         if (videoEl.videoWidth) {
           const track = stream.getVideoTracks()[0];
           const fps = Math.round(track?.getSettings?.().frameRate || 30);
@@ -1447,7 +1486,7 @@
           sources.sort((a, b) => (b.isScreen ? 1 : 0) - (a.isScreen ? 1 : 0));
 
           const grid = document.getElementById('sourcesGrid');
-          grid.innerHTML = '';
+          grid.replaceChildren();
           sources.forEach(src => {
             const card = document.createElement('div');
             card.className = 'source-card' + (src.isScreen ? ' screen-item' : '');
@@ -1833,10 +1872,13 @@
       const sw = Math.max(10, Math.min(vw - sx, Math.floor(roi.w * vw)));
       const sh = Math.max(10, Math.min(vh - sy, Math.floor(roi.h * vh)));
 
-      // 1. Natywny wycinek ROI (zero zniekształceń przed analizą!)
-      const rawC = document.createElement('canvas');
-      rawC.width = sw;
-      rawC.height = sh;
+      // 1. Natywny wycinek ROI (zero zniekształceń przed analizą! Reużywa buforowy canvas)
+      if (!reusableRawCanvas) reusableRawCanvas = document.createElement('canvas');
+      const rawC = reusableRawCanvas;
+      if (rawC.width !== sw || rawC.height !== sh) {
+        rawC.width = sw;
+        rawC.height = sh;
+      }
       const rawCtx = rawC.getContext('2d', { willReadFrequently: true });
       rawCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, sw, sh);
       const rawData = rawCtx.getImageData(0, 0, sw, sh).data;
@@ -2140,14 +2182,35 @@
       return c.toDataURL('image/jpeg', 0.7).split(',')[1];
     }
 
-    function buildGeminiPayload(promptText, base64Jpeg, useZeroThinking) {
+    function extractGeminiText(data) {
+      const parts = data?.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts)) return '';
+      return parts
+        .filter(p => p && !p.thought && typeof p.text === 'string')
+        .map(p => p.text)
+        .join(' ')
+        .trim();
+    }
+
+    function getThinkingModesForModel(modelName) {
+      const lower = String(modelName || '').toLowerCase();
+      if (lower.includes('gemini-3') || lower.includes('flash-lite-latest') || lower.includes('flash-latest')) {
+        return ['level_low', 'none'];
+      }
+      if (lower.includes('gemini-2.5')) {
+        return ['budget_0', 'none'];
+      }
+      return ['none', 'level_low'];
+    }
+
+    function buildGeminiPayload(promptText, base64Jpeg, thinkingMode = 'none') {
       const generationConfig = {
-        temperature: 0,
-        maxOutputTokens: 180
+        maxOutputTokens: 512
       };
-      if (useZeroThinking) {
-        // KLUCZOWE: wyłącza domyślny tryb "thinking" w gemini-2.5-flash / gemini-flash-latest!
-        // Skraca czas odpowiedzi z 7+ sekund (timeout) do ~400-800 ms!
+      if (thinkingMode === 'level_low') {
+        generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+      } else if (thinkingMode === 'budget_0') {
+        generationConfig.temperature = 0;
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
       }
       return {
@@ -2164,30 +2227,32 @@
     async function probeGeminiEndpoint(apiKey, apiVersion, modelName, testB64) {
       const cleanName = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
       const url = assertHttpsUrl(`https://generativelanguage.googleapis.com/${apiVersion}/${cleanName}:generateContent`);
+      const modes = getThinkingModesForModel(cleanName);
 
-      for (const useZeroThinking of [true, false]) {
+      for (let i = 0; i < modes.length; i++) {
+        const thinkingMode = modes[i];
         const t0 = performance.now();
         try {
           const resp = await fetchWithTimeout(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            body: JSON.stringify(buildGeminiPayload('Odczytaj 2 litery z obrazka.', testB64, useZeroThinking))
+            body: JSON.stringify(buildGeminiPayload('Odczytaj 2 litery z obrazka.', testB64, thinkingMode))
           }, 7000);
           if (resp.ok) {
             return {
               ok: true,
               apiVersion,
               modelName: cleanName,
-              useZeroThinking,
+              thinkingMode,
               latencyMs: Math.round(performance.now() - t0)
             };
           }
           let errMsg = `HTTP ${resp.status}`;
           try { const j = await resp.json(); if (j?.error?.message) errMsg += `: ${j.error.message}`; } catch (e) {}
-          if (resp.status === 400 && useZeroThinking) continue;
+          if (resp.status === 400 && i < modes.length - 1) continue;
           return { ok: false, status: resp.status, errMsg };
         } catch (err) {
-          if (useZeroThinking) continue;
+          if (i < modes.length - 1) continue;
           return { ok: false, status: 0, errMsg: err.message };
         }
       }
@@ -2209,11 +2274,15 @@
       const cacheKey = `${apiKey}|${manualModel}`;
       if (geminiPool.length > 0 && geminiPoolForKey === cacheKey) return geminiPool;
       if (geminiDiscoverPromise) return geminiDiscoverPromise;
+      if (Date.now() < geminiDiscoveryCooldownUntil) {
+        throw new Error('Ostatnia próba połączenia z Gemini nie powiodła się — odczekaj chwilę.');
+      }
 
+      const myGen = geminiPoolGen;
       geminiDiscoverPromise = (async () => {
         try {
           const statusEl = document.getElementById('geminiStatusLine');
-          statusEl.textContent = '⏳ Wyszukuję pulę aktywnych modeli Gemini Flash (anty-429)...';
+          statusEl.textContent = '⏳ Wyszukuję pulę aktywnych modeli Gemini 3.x (anty-429)...';
           statusEl.style.color = '#7dd3fc';
 
           const testB64 = makeTinyTestJpegBase64();
@@ -2231,12 +2300,12 @@
             addCand('v1beta', manualModel);
             addCand('v1', manualModel);
           } else {
-            // Priorytet: modele Lite o najwyższym limicie RPM na Free Tier, potem standardowe Flash (każdy ma osobny limit!)
+            // Aktualne modele Gemini 3.x (priorytet: Lite o najwyższym limicie RPM na Free Tier, potem standardowe Flash)
             addCand('v1beta', 'models/gemini-flash-lite-latest');
-            addCand('v1beta', 'models/gemini-2.0-flash-lite');
-            addCand('v1beta', 'models/gemini-2.0-flash');
+            addCand('v1beta', 'models/gemini-3.5-flash-lite');
+            addCand('v1beta', 'models/gemini-3.6-flash');
+            addCand('v1beta', 'models/gemini-3.8-flash');
             addCand('v1beta', 'models/gemini-flash-latest');
-            addCand('v1beta', 'models/gemini-2.5-flash');
           }
 
           const working = [];
@@ -2249,25 +2318,26 @@
               working.push({
                 apiVersion: cand.apiVersion,
                 modelName: cand.modelName,
-                useZeroThinking: !!probe.useZeroThinking,
+                thinkingMode: probe.thinkingMode || 'none',
                 cooldownUntil: 0,
                 backoffSec: 30,
                 minIntervalMs: cand.modelName.includes('lite') ? 4000 : 8500,
                 lastUsedAt: 0,
                 latencyMs: probe.latencyMs
               });
-              // W trybie ręcznym wystarczy 1 model; w Auto zbieramy do 3 działających modeli do rotacji anty-429!
+              // W trybie ręcznym wystarczy 1 model; w Auto zbieramy do 4 działających modeli do rotacji anty-429!
               if (manualModel !== 'auto' || working.length >= 4) break;
             } else {
               lastError = `${cand.modelName.replace('models/', '')} -> ${probe.errMsg}`;
               if (probe.status === 404 || probe.status === 400) blacklistedGeminiEndpoints.add(epKey);
-              else if (probe.status === 401 || probe.status === 403) throw new Error(`Nieprawidłowy klucz API (${probe.errMsg})`);
-              else if (probe.status === 429) {
-                // Model istnieje, ale chwilowo odpoczywa — dodaj go do puli z cooldownem 30s
+              else if (probe.status === 401 || probe.status === 403) {
+                geminiDiscoveryCooldownUntil = Date.now() + 15000;
+                throw new Error(`Nieprawidłowy klucz API (${probe.errMsg})`);
+              } else if (probe.status === 429) {
                 working.push({
                   apiVersion: cand.apiVersion,
                   modelName: cand.modelName,
-                  useZeroThinking: true,
+                  thinkingMode: getThinkingModesForModel(cand.modelName)[0] || 'none',
                   cooldownUntil: Date.now() + 30000,
                   backoffSec: 35,
                   minIntervalMs: cand.modelName.includes('lite') ? 4500 : 10000,
@@ -2280,7 +2350,7 @@
 
           // Jeśli fast-path nie znalazł żadnego modelu -> sprawdź /v1beta/models
           if (working.length === 0) {
-            const banned = ['embedding', 'tts', 'imagen', 'veo', 'lyria', 'aqa', 'audio', 'robotics', 'computer-use', 'live', 'bidi', 'image', 'nano', 'thinking', 'learnlm', 'gemma', 'exp'];
+            const banned = ['embedding', 'tts', 'imagen', 'veo', 'lyria', 'aqa', 'audio', 'robotics', 'computer-use', 'live', 'bidi', 'image', 'nano', 'thinking', 'learnlm', 'gemma', 'exp', 'gemini-1.', 'gemini-2.0'];
             try {
               const resp = await fetchWithTimeout(assertHttpsUrl('https://generativelanguage.googleapis.com/v1beta/models'), { headers: { 'x-goog-api-key': apiKey } }, 4500);
               if (resp.ok) {
@@ -2291,7 +2361,7 @@
                   m.supportedGenerationMethods.includes('generateContent') &&
                   !banned.some(b => m.name.toLowerCase().includes(b))
                 );
-                for (const m of list.slice(0, 5)) {
+                for (const m of list.slice(0, 6)) {
                   const epKey = `v1beta|${m.name}`;
                   if (seen.has(epKey) || blacklistedGeminiEndpoints.has(epKey)) continue;
                   const probe = await probeGeminiEndpoint(apiKey, 'v1beta', m.name, testB64);
@@ -2299,14 +2369,14 @@
                     working.push({
                       apiVersion: 'v1beta',
                       modelName: m.name,
-                      useZeroThinking: !!probe.useZeroThinking,
+                      thinkingMode: probe.thinkingMode || 'none',
                       cooldownUntil: 0,
                       backoffSec: 30,
                       minIntervalMs: m.name.includes('lite') ? 4000 : 9000,
                       lastUsedAt: 0,
                       latencyMs: probe.latencyMs
                     });
-                    if (working.length >= 2) break;
+                    if (working.length >= 3) break;
                   } else if (probe.status === 404 || probe.status === 400) {
                     blacklistedGeminiEndpoints.add(epKey);
                   }
@@ -2316,11 +2386,14 @@
           }
 
           if (working.length === 0) {
+            geminiDiscoveryCooldownUntil = Date.now() + 15000;
             throw new Error(`Brak działającego modelu Gemini (${lastError})`);
           }
 
+          if (myGen !== geminiPoolGen) return geminiPool;
           geminiPool = working;
           geminiPoolForKey = cacheKey;
+          geminiDiscoveryCooldownUntil = 0;
           const namesStr = working.map(w => `${w.modelName.replace('models/', '')} (${w.latencyMs}ms)`).join(', ');
           statusEl.textContent = `✅ AKTYWNA PULA GEMINI (${working.length}): ${namesStr}`;
           statusEl.style.color = '#4ade80';
@@ -2353,15 +2426,18 @@
         statusEl.style.color = '#fca5a5';
         return;
       }
+      geminiPoolGen++;
       geminiPool = [];
       geminiPoolForKey = '';
+      geminiDiscoveryCooldownUntil = 0;
       blacklistedGeminiEndpoints.clear();
       try {
         await ensureGeminiPool(apiKey);
       } catch (err) {
-        statusEl.textContent = `❌ ${err.message}`;
+        const safeErr = sanitizeErrorText(err.message);
+        statusEl.textContent = `❌ ${safeErr}`;
         statusEl.style.color = '#fca5a5';
-        log('Błąd testu Gemini: ' + err.message, 'err');
+        log('Błąd testu Gemini: ' + safeErr, 'err');
       }
     }
 
@@ -2379,11 +2455,17 @@
           ocrBadge.textContent = 'OCR PL: Ładowanie...';
           log('Ładowanie 3 szybkich wątków lokalnego OCR (język polski + znaki ĄĆĘŁŃÓŚŹŻ)...');
           const scheduler = Tesseract.createScheduler();
-          const workers = await Promise.all([
+          const settledWorkers = await Promise.allSettled([
             Tesseract.createWorker('pol', 1, { logger: () => {} }),
             Tesseract.createWorker('pol', 1, { logger: () => {} }),
             Tesseract.createWorker('pol', 1, { logger: () => {} })
           ]);
+          const rejected = settledWorkers.find(r => r.status === 'rejected');
+          if (rejected) {
+            settledWorkers.forEach(r => { if (r.status === 'fulfilled') r.value.terminate().catch(() => {}); });
+            throw rejected.reason;
+          }
+          const workers = settledWorkers.map(r => r.value);
           for (const w of workers) {
             await w.setParameters({
               tessedit_pageseg_mode: '7',
@@ -2519,7 +2601,7 @@
       const resp = await fetchWithTimeout(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(buildGeminiPayload(promptTxt, b64, ep.useZeroThinking !== false))
+        body: JSON.stringify(buildGeminiPayload(promptTxt, b64, ep.thinkingMode || 'none'))
       }, 11000);
 
       if (resp.status === 404 || resp.status === 400) {
@@ -2573,7 +2655,7 @@
       // Sukces HTTP 200 -> zresetuj wykładniczy backoff tego modelu!
       ep.backoffSec = 25;
       const data = await resp.json();
-      const rawDebug = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      const rawDebug = extractGeminiText(data);
       const segments = rawDebug ? splitTextBySymbols(rawDebug, false, false, 99) : [];
       if (segments.length > 0 && Array.isArray(cap.rangesFrac) && cap.rangesFrac.length > 0) {
         const compRanges = cap.rangesFrac.filter(r => r.hasLeftSep && r.hasRightSep);
@@ -2629,11 +2711,11 @@
       if (!cap) return;
       lastGeminiCallAt = 0;
       lastGeminiFrameSig = '';
-      document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:#7dd3fc;font-size:0.78rem">🔬 Skanuję tę klatkę...</div>';
+      setSimpleMessage(document.getElementById('parsedMsgsBox'), '🔬 Skanuję tę klatkę...', '#7dd3fc', '0.78rem');
       try {
         const segs = await readSegmentsFromCapture(cap, true);
         if (!segs || segs.length === 0) {
-          document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:#fca5a5;font-size:0.78rem">Brak odczytanego tekstu — przesuń suwak progu liter lub dopasuj żółtą ramkę!</div>';
+          setSimpleMessage(document.getElementById('parsedMsgsBox'), 'Brak odczytanego tekstu — przesuń suwak progu liter lub dopasuj żółtą ramkę!', '#fca5a5', '0.78rem');
           log('🔬 Test klatki: (pusto)', 'err');
         } else {
           renderParsedSegmentsPreview(segs);
@@ -3089,7 +3171,7 @@
     function clearRollingBuffer() {
       trackedMessages = [];
       lastProcessedCaptureTime = 0;
-      document.getElementById('parsedMsgsBox').innerHTML = '<div style="color:var(--muted);font-size:0.78rem">Bufor wpisów wyczyszczony.</div>';
+      setSimpleMessage(document.getElementById('parsedMsgsBox'), 'Bufor wpisów wyczyszczony.', 'var(--muted)', '0.78rem');
       document.getElementById('closestMatchInfo').textContent = 'Status: czeka na pełny wpis od [2] do [2]...';
       document.getElementById('verifyBanner').classList.remove('show');
     }
@@ -3664,6 +3746,12 @@
           const extraMr = createConfiguredRecorder(currentStream);
           const actualMime = extraMr.mimeType || profileSnapshot.mimeType;
           extraMr.ondataavailable = (e) => { if (e.data && e.data.size > 0) extraChunks.push(e.data); };
+          extraMr.onerror = () => {
+            if (extraItem.stopTimer) { clearTimeout(extraItem.stopTimer); extraItem.stopTimer = null; }
+            extraActiveRecorders.delete(extraItem);
+            updateRecBadgeVisibility();
+            log('Błąd dodatkowego nagrywacza MP4.', 'err');
+          };
           extraMr.start(500);
           const extraItem = { recorder: extraMr, stopTimer: null };
           extraActiveRecorders.add(extraItem);
@@ -3735,6 +3823,7 @@
 
       // W trybie Localhost zapisujemy BEZPOŚREDNIO do Wideo\SylwesterTickerHunter (z konwersją FFmpeg -> prawdziwe .MP4 jeśli dostępna!)
       if (window.location.protocol.startsWith('http')) {
+        let videoSavedOk = false;
         try {
           log(`💾 Zapisuję MP4 + wyśrodkowany zrzut przez lokalny serwer...`);
           const vResp = await fetch('/api/save-video-mp4', {
@@ -3750,14 +3839,23 @@
           });
           const vRes = vResp.ok ? await vResp.json() : null;
           if (vRes && vRes.ok) {
+            videoSavedOk = true;
             log(`✅ Zapisano na dysku (${vRes.ext.toUpperCase()}): ${vRes.path}${vRes.converted ? ' (skonwertowano do H.264 MP4!)' : ''}`, 'ok');
             if (vRes.needsFfmpeg) {
               log('ℹ️ Aby przekonwertować także tryb zapasowy WebM na MP4 w Localhost, zainstaluj FFmpeg (np. Zbuduj_EXE.bat raz pobierze ffmpeg-static).', 'ok');
             }
+          } else {
+            log(`Zapis wideo przez serwer nie powiódł się (${vRes?.error || 'HTTP ' + vResp.status}) — pobieram przez przeglądarkę.`, 'err');
           }
-          // Zapisz wyśrodkowany zrzut PNG obok filmu MP4
-          const pngBlob = await (await fetch(screenshotDataUrl)).blob();
-          await fetch('/api/save-image-png', {
+        } catch (err) {
+          log('Zapis wideo przez serwer nie powiódł się, pobieram przez przeglądarkę: ' + err.message, 'err');
+        }
+
+        // Zapisz wyśrodkowany zrzut PNG osobno bez fetch('data:...') (zgodne z restrykcyjnym CSP!)
+        let pngSavedOk = false;
+        try {
+          const pngBlob = dataUrlToBlob(screenshotDataUrl);
+          const pResp = await fetch('/api/save-image-png', {
             method: 'POST',
             headers: {
               ...getCsrfHeaders(),
@@ -3766,10 +3864,23 @@
             },
             body: pngBlob
           });
-          return;
+          const pRes = pResp.ok ? await pResp.json() : null;
+          pngSavedOk = !!(pRes && pRes.ok);
         } catch (err) {
-          log('Zapis przez serwer nie powiódł się, pobieram przez przeglądarkę: ' + err.message, 'err');
+          log('Zapis zrzutu PNG przez serwer nie powiódł się, pobieram przez przeglądarkę: ' + err.message, 'err');
         }
+
+        if (videoSavedOk && pngSavedOk) return;
+        if (!videoSavedOk || !pngSavedOk) {
+          downloadQueue = downloadQueue.then(() => new Promise(resolve => {
+            if (!videoSavedOk) triggerBrowserDownload(existingVideoUrl, videoFilename);
+            setTimeout(() => {
+              if (!pngSavedOk) triggerBrowserDownload(screenshotDataUrl, imgFilename);
+              setTimeout(resolve, 450);
+            }, 450);
+          }));
+        }
+        return;
       }
 
       downloadQueue = downloadQueue.then(() => new Promise(resolve => {
@@ -3799,7 +3910,7 @@
       captures.unshift(item);
       document.getElementById('capturesCount').textContent = captures.length;
       const grid = document.getElementById('capturesGrid');
-      if (captures.length === 1) grid.innerHTML = '';
+      if (captures.length === 1) grid.replaceChildren();
       const card = document.createElement('div');
       card.className = 'capture-card';
 
@@ -3855,7 +3966,7 @@
         document.getElementById('capturesCount').textContent = captures.length;
         card.remove();
         if (captures.length === 0) {
-          grid.innerHTML = '<div style="color:var(--muted);font-size:0.83rem">Brak zapisanych nagrań.</div>';
+          setSimpleMessage(grid, 'Brak zapisanych nagrań.', 'var(--muted)', '0.83rem');
         }
       };
       grid.prepend(card);
@@ -3907,13 +4018,15 @@
       try {
         if (isElectron && window.electronAPI.getGithubRepo) {
           const info = await window.electronAPI.getGithubRepo();
-          if (info.repo) document.getElementById('githubRepoInput').value = info.repo;
+          configuredGithubRepoLoaded = typeof info.repo === 'string' ? info.repo : DEFAULT_GITHUB_REPO;
+          document.getElementById('githubRepoInput').value = configuredGithubRepoLoaded;
           if (info.version) document.getElementById('ghCurrentVer').textContent = 'v' + info.version;
         } else if (window.location.protocol.startsWith('http')) {
           const resp = await fetch('/api/github-repo', { headers: getCsrfHeaders(), cache: 'no-store' });
           if (resp.ok) {
             const info = await resp.json();
-            if (info.repo) document.getElementById('githubRepoInput').value = info.repo;
+            configuredGithubRepoLoaded = typeof info.repo === 'string' ? info.repo : DEFAULT_GITHUB_REPO;
+            document.getElementById('githubRepoInput').value = configuredGithubRepoLoaded;
             if (info.version) document.getElementById('ghCurrentVer').textContent = 'v' + info.version;
           }
         }
@@ -3945,6 +4058,7 @@
           res = await resp.json();
         }
         if (res && res.ok) {
+          configuredGithubRepoLoaded = val;
           box.textContent = val ? `✅ Zapisano repozytorium GitHub: ${val}. Kliknij „Sprawdź teraz”.` : '✅ Wyczyszczono repozytorium GitHub.';
           box.style.color = '#4ade80';
         } else {
@@ -3958,7 +4072,7 @@
     }
 
     async function checkGithubUpdatesUI(silent = false) {
-      const repoVal = document.getElementById('githubRepoInput').value.trim() || DEFAULT_GITHUB_REPO;
+      const repoVal = document.getElementById('githubRepoInput').value.trim();
       const box = document.getElementById('ghStatusBox');
       const btnInst = document.getElementById('btnInstallGhUpdate');
       if (!silent) {
@@ -4015,7 +4129,7 @@
     }
 
     async function installGithubUpdateNow() {
-      const repoVal = document.getElementById('githubRepoInput').value.trim() || DEFAULT_GITHUB_REPO;
+      const repoVal = document.getElementById('githubRepoInput').value.trim();
       const box = document.getElementById('ghStatusBox');
       const btnInst = document.getElementById('btnInstallGhUpdate');
       btnInst.disabled = true;
@@ -4101,7 +4215,7 @@
       await loadSavedData();
       startAutoUpdateWatcher();
       ensureTesseractScheduler().catch(e => log('Błąd startu OCR: ' + e.message, 'err'));
-      log('Sylwester Ticker Hunter PRO v1.2.5 (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.', 'ok');
+      log(`Sylwester Ticker Hunter PRO v${APP_VERSION} (Hardened) gotowy! Wpisz własne pozdrowienia lub wrzuć plik .TXT — małe=DUŻE, obsługa małych czcionek, polskich znaków i wykrzykników (!) aktywna.`, 'ok');
     })();
   </script>
 </body>

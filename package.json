@@ -1,58 +1,63 @@
 {
-    "name":  "tvp-2-text-bot",
-    "version":  "1.2.5",
-    "description":  "Sylwester Ticker Hunter PRO v1.2.5 (TVP-2-TEXT-BOT) - Full Line-by-Line Audited MP4 + Centered Screenshot + Hybrid OCR PL \u0026 Gemini AI + Auto GitHub Releases",
-    "main":  "main.js",
-    "author":  "Sn6000w",
-    "license":  "MIT",
-    "homepage":  "https://github.com/Sn6000w/TVP-2-TEXT-BOT",
-    "repository":  {
-                       "type":  "git",
-                       "url":  "https://github.com/Sn6000w/TVP-2-TEXT-BOT.git"
-                   },
-    "githubRepo":  "Sn6000w/TVP-2-TEXT-BOT",
-    "scripts":  {
-                    "start":  "electron .",
-                    "build-exe":  "electron-builder --win portable --x64 --publish never",
-                    "build-dir":  "electron-builder --win dir --x64 --publish never",
-                    "audit-sec":  "npm audit --audit-level=high"
-                },
-    "dependencies":  {
-                         "ffmpeg-static":  "5.2.0"
-                     },
-    "devDependencies":  {
-                            "electron":  "32.2.5",
-                            "electron-builder":  "25.1.8"
-                        },
-    "build":  {
-                  "appId":  "pl.sn6000w.tvp2textbot",
-                  "productName":  "SylwesterTickerHunterPRO",
-                  "asar":  true,
-                  "asarUnpack":  [
-                                     "**/ffmpeg-static/**"
-                                 ],
-                  "directories":  {
-                                      "output":  "dist"
-                                  },
-                  "files":  [
-                                "main.js",
-                                "preload.js",
-                                "app/**/*",
-                                "package.json"
-                            ],
-                  "win":  {
-                              "target":  [
-                                             {
-                                                 "target":  "portable",
-                                                 "arch":  [
-                                                              "x64"
-                                                          ]
-                                             }
-                                         ],
-                              "signAndEditExecutable":  false
-                          },
-                  "portable":  {
-                                   "artifactName":  "SylwesterTickerHunterPRO.exe"
-                               }
-              }
+  "name": "tvp-2-text-bot",
+  "version": "1.3.0",
+  "description": "TVP-2-TEXT-BOT (Sylwester Ticker Hunter PRO v1.3.0) - Automatyczne nagrywanie MP4 (Pre-Roll 5s), zrzut PNG na środku (50%), hybrydowy OCR PL + Gemini AI (3.x) oraz Auto-Update z GitHub Releases.",
+  "main": "main.js",
+  "author": "Sn6000w",
+  "license": "MIT",
+  "homepage": "https://github.com/Sn6000w/TVP-2-TEXT-BOT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sn6000w/TVP-2-TEXT-BOT.git"
+  },
+  "githubRepo": "Sn6000w/TVP-2-TEXT-BOT",
+  "scripts": {
+    "start": "electron .",
+    "build-exe": "electron-builder --win portable --x64 --publish never",
+    "build-dir": "electron-builder --win dir --x64 --publish never",
+    "audit-sec": "npm audit --audit-level=high",
+    "check": "node --check main.js && node --check preload.js"
+  },
+  "dependencies": {
+    "ffmpeg-static": "5.2.0"
+  },
+  "devDependencies": {
+    "electron": "32.2.5",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "pl.sn6000w.tvp2textbot",
+    "productName": "SylwesterTickerHunterPRO",
+    "asar": true,
+    "asarUnpack": [
+      "**/ffmpeg-static/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "assets/icon.png",
+      "assets/tvp2_bot.ico",
+      "package.json",
+      "version.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "SylwesterTickerHunterPRO.exe"
+    }
+  }
 }
